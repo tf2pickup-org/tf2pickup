@@ -16,6 +16,7 @@ import { SubstitutionRequests } from './substitution-requests'
 import { BanAlerts } from './ban-alerts'
 import { AcceptRulesDialog } from './accept-rules-dialog'
 import { Sidebar } from './sidebar'
+import { OnlinePlayerCount } from './online-player-count'
 import { requestContext } from '@fastify/request-context'
 import { Announcements } from './announcements'
 
@@ -39,7 +40,7 @@ export async function QueuePage(props: {
       {props.atRoot && (
         <script>{`history.replaceState(null, '', '${queues.queuePageUrl(queue.slug)}')`}</script>
       )}
-      <NavigationBar wide />
+      <NavigationBar wide queueOnlineCount={<OnlinePlayerCount header />} />
       <Page>
         <div class="queue-page">
           <div class="queue-alerts">
@@ -51,7 +52,7 @@ export async function QueuePage(props: {
             <Announcements />
           </div>
           <div class="queue-page-layout">
-            <Sidebar queue={queue._id} user={user} required={required} />
+            <Sidebar user={user} />
             <QueueContent queue={queue} />
           </div>
         </div>

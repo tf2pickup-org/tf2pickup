@@ -199,3 +199,47 @@
     }
   }
 }
+
+@layer components {
+  @media (width < theme(--breakpoint-lg)) {
+    .nav-queue {
+      #nav-menu {
+        top: 56px;
+      }
+
+      #toggle-nav-menu,
+      .queue-header-action {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 4px;
+        color: var(--color-zinc-200);
+      }
+
+      .queue-chat-badge {
+        position: absolute;
+        top: 8px;
+        right: 7px;
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: var(--color-crimson-700);
+        box-shadow: 0 0 0 2px var(--color-zinc-950);
+
+        &[data-mention] {
+          width: 17px;
+          height: 17px;
+          top: 3px;
+          right: 2px;
+          background: var(--color-crimson-600);
+          font-size: 12px;
+          font-weight: 700;
+          line-height: 17px;
+        }
+      }
+    }
+  }
+}

@@ -24,16 +24,19 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
 
       const page = await context.newPage()
       await page.goto('/')
-      const sidebar = page.locator('.queue-sidebar')
-      await sidebar.getByRole('button', { name: 'Chat' }).tap()
+      const sidebar = page.getByRole('dialog', { name: 'Chat and online players' })
+      const chatButton = page.getByRole('button', { name: /^Open chat/ })
+      await expect(sidebar).toBeHidden()
+      await chatButton.tap()
+      await expect(sidebar).toBeVisible()
+      await expect(page.locator('#queue-toolbar')).toBeInViewport()
 
       const messageList = page.locator('#chat-message-list')
-      const input = page.getByPlaceholder('Send message...')
+      const input = page.getByPlaceholder('Write a message…')
+      await expect(input).not.toBeFocused()
       await expect(messageList).toBeInViewport()
       expect(await messageList.evaluate(list => list.scrollHeight > list.clientHeight)).toBe(true)
 
-      // Alerts above the tabs can put the composer below the fold on short screens.
-      await input.scrollIntoViewIfNeeded()
       await expect(input).toBeInViewport()
       await expect(
         messageList.getByText(`${historyLength}: ${history}`, { exact: true }),
@@ -41,12 +44,28 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
 
       const message = `Mobile chat ${randomUUID()}`
       await input.fill(message)
+      await expect(input).toBeFocused()
       await page.getByRole('button', { name: 'Send message' }).tap()
       await expect(messageList.getByText(message)).toBeInViewport()
 
       await sidebar.getByRole('button', { name: /^Online/ }).tap()
       const onlinePlayers = page.locator('#online-player-list')
       await expect(onlinePlayers.getByRole('link').first()).toBeInViewport()
+      await sidebar.getByRole('button', { name: 'Close sheet' }).tap()
+      await expect(sidebar).toBeHidden()
+      await expect(chatButton).toBeFocused()
+      await page.getByRole('button', { name: /^Online players/ }).tap()
+      await expect(onlinePlayers.getByRole('link').first()).toBeInViewport()
+      await sidebar.getByRole('button', { name: 'Close sheet' }).tap()
+
+      const unread = `Unread ${randomUUID()}`
+      expect((await context.request.post('/chat', { form: { message: unread } })).status()).toBe(
+        201,
+      )
+      await expect(chatButton).toHaveAccessibleName('Open chat, unread messages')
+      await chatButton.tap()
+      await expect(messageList.getByText(unread)).toBeInViewport()
+      await expect(chatButton).toHaveAccessibleName('Open chat')
     } finally {
       await context.close()
     }

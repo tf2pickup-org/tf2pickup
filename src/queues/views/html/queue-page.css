@@ -205,14 +205,6 @@
       display: flex;
       gap: 8px;
     }
-
-    .queue-page-layout > .queue-sidebar {
-      order: 2;
-    }
-
-    .queue-content {
-      order: 3;
-    }
   }
 
   @media (width < 640px) {

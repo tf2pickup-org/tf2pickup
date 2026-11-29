@@ -7,10 +7,6 @@
     flex-flow: column nowrap;
     overflow: hidden;
 
-    @media (width < theme(--breakpoint-lg)) {
-      height: 60dvh;
-    }
-
     .chat-prompt-container {
       position: relative;
 
@@ -185,6 +181,164 @@
 
     &[data-is-admin] .message-list p.chat-message:hover .delete-btn {
       visibility: visible;
+    }
+
+    @media (width < theme(--breakpoint-lg)) {
+      .chat-empty {
+        align-self: center;
+        width: 100%;
+      }
+
+      .message-list:has(.chat-message) .chat-empty {
+        display: none;
+      }
+
+      .chat-day-messages {
+        gap: 12px;
+      }
+
+      .message-list p.chat-message {
+        padding: 3px 5px;
+        overflow-wrap: anywhere;
+
+        &:has(.mention-me) {
+          background: color-mix(in srgb, var(--color-crimson-700) 14%, transparent);
+          border-inline-start: 3px solid var(--color-crimson-700);
+        }
+
+        .message-meta {
+          display: flex;
+          align-items: baseline;
+          gap: 8px;
+        }
+
+        .author {
+          order: -1;
+          max-width: 75%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-size: 14px;
+        }
+
+        .message-colon {
+          display: none;
+        }
+
+        .body {
+          display: block;
+          color: var(--color-zinc-200);
+          font-size: 15px;
+        }
+      }
+
+      &[data-is-admin] .message-list p.chat-message:focus-within .delete-btn {
+        visibility: visible;
+      }
+
+      .chat-composer {
+        display: flex;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 0;
+
+        input {
+          box-sizing: border-box;
+          min-width: 0;
+          height: 44px;
+          padding-inline: 14px;
+          border: 1px solid var(--color-border);
+          border-radius: 6px;
+          background: var(--color-surface-raised);
+          font-size: 16px;
+        }
+
+        .chat-send {
+          display: grid;
+          flex: none;
+          place-items: center;
+          width: 44px;
+          height: 44px;
+          border-radius: 6px;
+          background: var(--color-crimson-700);
+          color: var(--color-white);
+
+          &:disabled {
+            background: var(--color-surface-raised);
+            color: var(--color-text-muted);
+          }
+        }
+
+        .chat-composer-status {
+          display: flex;
+          flex: 1;
+          align-items: center;
+          gap: 8px;
+          min-height: 44px;
+          padding: 0 12px;
+          border: 1px dashed var(--color-border);
+          border-radius: 6px;
+          color: var(--color-text-muted);
+        }
+
+        &[data-disable-when-offline]:not([data-offline]) .chat-composer-status,
+        &[data-offline] input {
+          display: none;
+        }
+      }
+
+      .chat-prompt-container .mention-completion {
+        margin-inline: 0;
+        max-height: min(200px, 38dvh);
+
+        li {
+          min-height: 36px;
+        }
+      }
+
+      .chat-new-messages {
+        position: absolute;
+        z-index: 2;
+        bottom: calc(64px + env(safe-area-inset-bottom));
+        align-self: center;
+        border-radius: 999px;
+        padding: 6px 14px;
+        background: var(--color-crimson-700);
+        color: var(--color-white);
+        font-size: 14px;
+        font-weight: 700;
+      }
+    }
+
+    @media (width < theme(--breakpoint-lg)) and (hover: none) {
+      &[data-is-admin] .message-list p.chat-message {
+        &:hover .delete-btn {
+          visibility: hidden;
+        }
+
+        &[data-delete-revealed] .delete-btn {
+          visibility: visible;
+          height: auto;
+          min-height: 44px;
+          padding: 0 8px;
+          border-radius: 6px;
+          background: var(--color-surface-raised);
+
+          svg {
+            display: none;
+          }
+
+          .delete-label {
+            position: static;
+            width: auto;
+            height: auto;
+            margin: 0;
+            overflow: visible;
+            clip: auto;
+            font-size: 13px;
+          }
+        }
+      }
     }
   }
 }

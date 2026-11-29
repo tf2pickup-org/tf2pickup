@@ -111,7 +111,9 @@ vi.mock('../views/html/online-player-list', () => ({
   OnlinePlayerList: () => tag('online-player-list')(),
 }))
 vi.mock('../views/html/online-player-count', () => ({
-  OnlinePlayerCount: () => tag('online-player-count')(),
+  OnlinePlayerCount: Object.assign(() => tag('online-player-count')(), {
+    updates: () => tag('online-player-count')(),
+  }),
 }))
 vi.mock('../views/html/stream-list', () => ({ StreamList: () => tag('stream-list')() }))
 vi.mock('../views/html/substitution-requests', () => ({

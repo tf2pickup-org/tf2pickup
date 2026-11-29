@@ -16,6 +16,7 @@ htmx.on('htmx:wsClose', () => {
 
 function init(element: HTMLElement) {
   function update() {
+    element.toggleAttribute('data-offline', !online)
     element.querySelectorAll('button').forEach(button => {
       button.disabled = !online || button.dataset['initiallyDisabled'] === 'true'
     })
