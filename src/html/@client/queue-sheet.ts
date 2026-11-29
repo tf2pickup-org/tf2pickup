@@ -170,6 +170,9 @@ onLoadWithAttr('data-queue-sheet', sheet => {
   updateComposer(sheet)
   filterPlayers(sheet)
   enableGestures(sheet)
+  if (!mobile.matches) {
+    sheet.querySelector<HTMLInputElement>('[data-chat-composer-input]')?.focus()
+  }
 
   sheet.addEventListener('focusin', event => {
     if (mobile.matches && event.target instanceof HTMLInputElement) {

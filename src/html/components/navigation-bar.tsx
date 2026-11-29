@@ -66,7 +66,11 @@ export function NavigationBar(props: { wide?: boolean; queueOnlineCount?: JSX.El
 
         <div
           id="nav-menu"
-          class="hidden flex-row items-center gap-5 font-medium max-lg:fixed max-lg:inset-x-0 max-lg:top-16 max-lg:bottom-0 max-lg:z-40 max-lg:flex-col max-lg:items-stretch max-lg:overflow-y-auto max-lg:bg-zinc-950 max-lg:py-4 lg:ml-auto lg:flex"
+          class={[
+            'hidden flex-row items-center gap-5 font-medium max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0',
+            queueHeader ? 'max-lg:top-14' : 'max-lg:top-16',
+            'max-lg:z-40 max-lg:flex-col max-lg:items-stretch max-lg:overflow-y-auto max-lg:bg-zinc-950 max-lg:py-4 lg:ml-auto lg:flex',
+          ]}
         >
           {queueHeader && (
             <div class="px-4 pb-3 lg:hidden">

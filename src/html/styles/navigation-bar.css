@@ -203,10 +203,6 @@
 @layer components {
   @media (width < theme(--breakpoint-lg)) {
     .nav-queue {
-      #nav-menu {
-        top: 56px;
-      }
-
       #toggle-nav-menu,
       .queue-header-action {
         display: flex;
