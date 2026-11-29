@@ -125,7 +125,7 @@ export function NavigationBar(props: { wide?: boolean; queueOnlineCount?: JSX.El
             >
               <IconUserCircle size={24} />
               <span class="sr-only">Online players</span>
-              {props.queueOnlineCount}
+              {props.queueOnlineCount as 'safe'}
             </button>
             {menuToggle}
           </div>

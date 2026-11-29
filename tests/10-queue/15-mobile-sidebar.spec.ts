@@ -30,6 +30,11 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
       await chatButton.tap()
       await expect(sidebar).toBeVisible()
       await expect(page.locator('#queue-toolbar')).toBeInViewport()
+      const toolbarBottom = await page
+        .locator('#queue-toolbar')
+        .evaluate(toolbar => toolbar.getBoundingClientRect().bottom)
+      const sheetTop = await sidebar.evaluate(sheet => sheet.getBoundingClientRect().top)
+      expect(sheetTop).toBeGreaterThanOrEqual(toolbarBottom)
 
       const messageList = page.locator('#chat-message-list')
       const input = page.getByPlaceholder('Write a message…')
