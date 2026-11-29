@@ -191,7 +191,7 @@ export function ChatPrompt(props: { mutedUntil?: Date | undefined }) {
         <div class="chat-composer lg:hidden">
           <div class="chat-composer-status">
             <IconLock size={18} />
-            <span>You are muted until {format(props.mutedUntil, 'HH:mm')}</span>
+            <span>You are muted until {format(props.mutedUntil, isToday(props.mutedUntil) ? 'HH:mm' : 'yyyy-MM-dd HH:mm')}</span>
           </div>
           <button type="button" class="chat-send" disabled aria-label="Send message">
             <IconSend2 />
