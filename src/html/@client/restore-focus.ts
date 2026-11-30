@@ -22,14 +22,16 @@ htmx.on('htmx:wsAfterMessage', () => {
       return
     }
     const href = lost.getAttribute('href')
-    const sameLink = href
-      ? replacement.querySelector<HTMLElement>(`[href="${CSS.escape(href)}"]`)
-      : null
-    const match =
-      sameLink ??
-      replacement.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled])') ??
-      replacement.querySelector<HTMLElement>('a[href]')
-    match?.focus()
+    const match = [
+      href ? `[href="${CSS.escape(href)}"]` : '',
+      'button:not([disabled]), input:not([disabled])',
+      'a[href]',
+    ]
+      .filter(Boolean)
+      .flatMap(selector => Array.from(replacement.querySelectorAll<HTMLElement>(selector)))
+      .find(element => element.checkVisibility())
+    if (!match) continue
+    match.focus()
     return
   }
 })

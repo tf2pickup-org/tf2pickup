@@ -317,11 +317,13 @@
     }
 
     @media (width < theme(--breakpoint-lg)) and (hover: none) {
-      &[data-is-admin] .message-list p.chat-message {
-        &:hover .delete-btn {
-          visibility: hidden;
-        }
+      &[data-is-admin] .message-list p.chat-message:hover .delete-btn {
+        visibility: hidden;
+      }
+    }
 
+    @media (width < theme(--breakpoint-lg)) {
+      &[data-is-admin] .message-list p.chat-message {
         &[data-delete-revealed] .delete-btn {
           visibility: visible;
           height: auto;
