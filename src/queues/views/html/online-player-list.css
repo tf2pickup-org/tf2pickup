@@ -65,8 +65,6 @@
     }
 
     .online-player-list {
-      overscroll-behavior-y: contain;
-
       li {
         background: var(--color-surface);
 

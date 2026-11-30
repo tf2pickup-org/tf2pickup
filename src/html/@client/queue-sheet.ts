@@ -38,7 +38,7 @@ function filterPlayers(sheet: HTMLElement) {
   const rows = list.querySelectorAll<HTMLLIElement>('li')
   const query = mobile.matches ? search.value.trim() : ''
   const normalizedQuery = query.toLocaleLowerCase()
-  search.hidden = rows.length < 10 && !query
+  search.hidden = rows.length < 10 && !query && document.activeElement !== search
   search.placeholder = `Search ${rows.length} players`
   empty.hidden = rows.length !== 0 || query !== ''
   let matches = 0
@@ -189,6 +189,11 @@ onLoadWithAttr('data-queue-sheet', sheet => {
   sheet.addEventListener('focusin', event => {
     if (mobile.matches && event.target instanceof HTMLInputElement) {
       sheet.setAttribute('data-expanded', '')
+    }
+  })
+  sheet.addEventListener('focusout', event => {
+    if (event.target instanceof Element && event.target.matches(searchSelector)) {
+      filterPlayers(sheet)
     }
   })
   sheet.addEventListener('input', event => {
