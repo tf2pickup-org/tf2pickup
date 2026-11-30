@@ -140,11 +140,13 @@ function enableGestures(sheet: HTMLElement) {
   if (!adminChat) return
   let press: ReturnType<typeof setTimeout> | undefined
   let pressStart: PointerEvent | undefined
+  let suppressClick = false
   function cancelPress() {
     clearTimeout(press)
     pressStart = undefined
   }
   adminChat.addEventListener('pointerdown', (event: PointerEvent) => {
+    suppressClick = false
     if (event.pointerType !== 'touch' || !(event.target instanceof Element)) return
     if (event.target.closest('.delete-btn')) return
     adminChat.querySelector('[data-delete-revealed]')?.removeAttribute('data-delete-revealed')
@@ -153,6 +155,7 @@ function enableGestures(sheet: HTMLElement) {
     pressStart = event
     press = setTimeout(() => {
       message.setAttribute('data-delete-revealed', '')
+      suppressClick = true
     }, secondsToMilliseconds(0.5))
   })
   adminChat.addEventListener('pointermove', (event: PointerEvent) => {
@@ -165,11 +168,16 @@ function enableGestures(sheet: HTMLElement) {
   })
   adminChat.addEventListener('pointerup', cancelPress)
   adminChat.addEventListener('pointercancel', cancelPress)
-  adminChat.addEventListener('click', event => {
-    if (!(event.target instanceof Element) || !mobile.matches) return
-    const message = event.target.closest('[data-delete-revealed]')
-    if (message && !event.target.closest('.delete-btn')) event.preventDefault()
-  })
+  adminChat.addEventListener(
+    'click',
+    event => {
+      if (!suppressClick) return
+      suppressClick = false
+      event.preventDefault()
+      event.stopPropagation()
+    },
+    { capture: true },
+  )
   adminChat.addEventListener('contextmenu', event => {
     if (mobile.matches && pressStart) event.preventDefault()
   })
