@@ -35,6 +35,15 @@ const fixTeamName = (teamName: string): Tf2Team => teamName.toLowerCase().substr
 const lastRoundStart = new Map<GameNumber, { at: Date; precededByRoundStart: boolean }>()
 const seenRoundStart = new Set<GameNumber>()
 
+const parseSteamId = (steamId: string): SteamId64 | undefined => {
+  try {
+    const parsed = new SteamID(steamId)
+    return parsed.isValid() ? (parsed.getSteamID64() as SteamId64) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const parseLogTimestamp = (timestamp: string) =>
   parse(timestamp, 'MM/dd/yyyy - HH:mm:ss', new Date())
 
@@ -143,11 +152,11 @@ const gameEvents: GameEvent[] = [
       if (!matches[5] || !matches[6]) {
         return
       }
-      const steamId = new SteamID(matches[5])
-      if (steamId.isValid()) {
+      const steamId = parseSteamId(matches[5])
+      if (steamId) {
         events.emit('match/player:connected', {
           gameNumber,
-          steamId: steamId.getSteamID64() as SteamId64,
+          steamId,
           ipAddress: matches[6],
         })
       }
@@ -163,11 +172,11 @@ const gameEvents: GameEvent[] = [
       if (!matches[5] || !matches[7]) {
         return
       }
-      const steamId = new SteamID(matches[5])
-      if (steamId.isValid()) {
+      const steamId = parseSteamId(matches[5])
+      if (steamId) {
         events.emit('match/player:joinedTeam', {
           gameNumber,
-          steamId: steamId.getSteamID64() as SteamId64,
+          steamId,
           team: fixTeamName(matches[7]),
         })
       }
@@ -183,11 +192,11 @@ const gameEvents: GameEvent[] = [
       if (!matches[5] || !matches[6]) {
         return
       }
-      const steamId = new SteamID(matches[5])
-      if (steamId.isValid()) {
+      const steamId = parseSteamId(matches[5])
+      if (steamId) {
         events.emit('match/player:disconnected', {
           gameNumber,
-          steamId: steamId.getSteamID64() as SteamId64,
+          steamId,
         })
       }
     },
@@ -262,14 +271,9 @@ const gameEvents: GameEvent[] = [
       if (!matches[5] || !matches[7]) {
         return
       }
-      const steamId = new SteamID(matches[5])
-      if (steamId.isValid()) {
-        const message = matches[7]
-        events.emit('match/player:said', {
-          gameNumber,
-          steamId: steamId.getSteamID64() as SteamId64,
-          message,
-        })
+      const steamId = parseSteamId(matches[5])
+      if (steamId) {
+        events.emit('match/player:said', { gameNumber, steamId, message: matches[7] })
       }
     },
   },
@@ -302,12 +306,7 @@ async function testForGameEvent(message: string, logSecret: string): Promise<Eve
         logger.error({ message }, `error handling game event: no such game`)
         return { handled: false }
       }
-      try {
-        gameEvent.handle(game.number, matches)
-      } catch (error) {
-        logger.warn({ message, error }, `malformed game event: ${gameEvent.name}`)
-        return { handled: false }
-      }
+      gameEvent.handle(game.number, matches)
       return { handled: true, gameNumber: game.number }
     }
   }
