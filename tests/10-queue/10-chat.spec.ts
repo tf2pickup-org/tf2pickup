@@ -338,8 +338,18 @@ test('live messages land in their day group whatever order they arrive in @6v6 @
   users,
 }) => {
   const page = await users.getNext().page()
+  // the websocket catch-up replaces the whole message list, so inject fragments only after it
+  await page.addInitScript(() => {
+    document.addEventListener('htmx:wsAfterMessage', event => {
+      const { message } = (event as CustomEvent<{ message: string }>).detail
+      if (message.includes('class="message-list" id="chat-message-list"')) {
+        document.documentElement.dataset['chatCaughtUp'] = ''
+      }
+    })
+  })
   await page.goto('/')
   await page.getByRole('button', { name: 'Chat' }).click()
+  await expect(page.locator('html[data-chat-caught-up]')).toHaveCount(1)
 
   // the second message after midnight arrives first, then the first one, then a late one
   // from the day before, then the first one again, then a third one; ids are minted out of send
