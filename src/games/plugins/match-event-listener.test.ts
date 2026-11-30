@@ -16,6 +16,7 @@ vi.mock('../../events', () => ({
 vi.mock('../../logger', () => ({
   logger: {
     info: vi.fn(),
+    warn: vi.fn(),
     error: vi.fn(),
   },
 }))
@@ -172,6 +173,30 @@ describe('match-event-listener', () => {
       'match:roundWon',
       'match:ended',
     ])
+  })
+
+  it.each([
+    '11/26/2026 - 14:04:41: "player<3><[U:1:12345]><Red>" say "<3><[U:1:abc]><Red>" say "hi"',
+    '11/26/2026 - 14:04:41: "player<3><[U:1:abc]><Red>" joined team "Blue"',
+  ])('ignores log lines with a malformed steam id: %s', async payload => {
+    await expect(onGameLogMessage({ message: { payload, password: logSecret } })).resolves.toBe(
+      undefined,
+    )
+    expect(events.emit).not.toHaveBeenCalled()
+  })
+
+  it('emits match/player:said for a valid say line', async () => {
+    await onGameLogMessage({
+      message: {
+        payload: '11/26/2026 - 14:04:41: "player<3><[U:1:12345]><Red>" say "hi"',
+        password: logSecret,
+      },
+    })
+    expect(events.emit).toHaveBeenCalledWith('match/player:said', {
+      gameNumber,
+      steamId: '76561197960278073',
+      message: 'hi',
+    })
   })
 
   it('classifies the recorded game logs the same way', async () => {

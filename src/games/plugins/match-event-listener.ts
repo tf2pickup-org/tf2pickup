@@ -302,7 +302,12 @@ async function testForGameEvent(message: string, logSecret: string): Promise<Eve
         logger.error({ message }, `error handling game event: no such game`)
         return { handled: false }
       }
-      gameEvent.handle(game.number, matches)
+      try {
+        gameEvent.handle(game.number, matches)
+      } catch (error) {
+        logger.warn({ message, error }, `malformed game event: ${gameEvent.name}`)
+        return { handled: false }
+      }
       return { handled: true, gameNumber: game.number }
     }
   }
