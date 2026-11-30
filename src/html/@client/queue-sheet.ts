@@ -140,44 +140,57 @@ function enableGestures(sheet: HTMLElement) {
   if (!adminChat) return
   let press: ReturnType<typeof setTimeout> | undefined
   let pressStart: PointerEvent | undefined
-  let suppressClick = false
+  let revealPointer: number | undefined
   function cancelPress() {
     clearTimeout(press)
     pressStart = undefined
   }
   function abortPress() {
     cancelPress()
-    suppressClick = false
+    revealPointer = undefined
   }
   adminChat.addEventListener('pointerdown', (event: PointerEvent) => {
-    suppressClick = false
-    if (event.pointerType !== 'touch' || !(event.target instanceof Element)) return
-    if (event.target.closest('.delete-btn')) return
+    if (pressStart) {
+      abortPress()
+      return
+    }
+    revealPointer = undefined
+    if (!mobile.matches || event.pointerType !== 'touch') return
+    if (!(event.target instanceof Element) || event.target.closest('.delete-btn')) return
     adminChat.querySelector('[data-delete-revealed]')?.removeAttribute('data-delete-revealed')
     const message = event.target.closest('.chat-message')
     if (!message) return
     pressStart = event
     press = setTimeout(() => {
       message.setAttribute('data-delete-revealed', '')
-      suppressClick = true
+      revealPointer = event.pointerId
     }, secondsToMilliseconds(0.5))
   })
   adminChat.addEventListener('pointermove', (event: PointerEvent) => {
     if (
-      pressStart &&
+      event.pointerId === pressStart?.pointerId &&
       Math.hypot(event.clientX - pressStart.clientX, event.clientY - pressStart.clientY) > 10
     ) {
       abortPress()
     }
   })
-  adminChat.addEventListener('pointerup', cancelPress)
-  adminChat.addEventListener('pointercancel', abortPress)
+  adminChat.addEventListener('pointerup', (event: PointerEvent) => {
+    if (event.pointerId === pressStart?.pointerId) cancelPress()
+  })
+  adminChat.addEventListener('pointercancel', (event: PointerEvent) => {
+    if (event.pointerId === pressStart?.pointerId || event.pointerId === revealPointer) {
+      abortPress()
+    }
+  })
   adminChat.addEventListener(
     'click',
-    event => {
-      if (!suppressClick) return
-      suppressClick = false
-      if (!(event instanceof PointerEvent) || event.pointerType !== 'touch') return
+    (event: MouseEvent) => {
+      if (revealPointer === undefined) return
+      const pointer = revealPointer
+      revealPointer = undefined
+      const fromReveal =
+        event instanceof PointerEvent ? event.pointerId === pointer : event.detail > 0
+      if (!fromReveal) return
       event.preventDefault()
       event.stopPropagation()
     },
