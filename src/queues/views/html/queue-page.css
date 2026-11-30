@@ -194,7 +194,7 @@
     }
   }
 
-  @media (width < 1024px) {
+  @media (width < theme(--breakpoint-lg)) {
     .queue-page-layout {
       display: flex;
       flex-direction: column;

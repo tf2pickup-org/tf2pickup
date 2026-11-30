@@ -273,11 +273,6 @@ htmx.onLoad(element => {
   if (toolbar) layoutObserver?.observe(toolbar)
 })
 
-htmx.on('htmx:beforeHistorySave', () => {
-  const sheet = document.querySelector<HTMLElement>(`${sheetSelector}[data-open]`)
-  if (sheet) closeSheet(sheet, false)
-})
-
 htmx.on('htmx:beforeCleanupElement', event => {
   const target = event.target
   if (target instanceof HTMLElement && target.matches(`${sheetSelector}[data-open]`)) {

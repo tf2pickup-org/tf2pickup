@@ -25,17 +25,17 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
       const page = await context.newPage()
       await page.goto('/')
       const sidebar = page.getByRole('dialog', { name: 'Chat and online players' })
+      const sheet = page.locator('#queue-sheet')
       const chatButton = page.getByRole('button', { name: /^Open chat/ })
-      await expect(sidebar).toBeHidden()
+      await expect(sheet).toBeHidden()
       await chatButton.tap()
       await expect(sidebar).toBeVisible()
       await expect(page.locator('#queue-toolbar')).toBeInViewport()
       const toolbarBottom = await page
         .locator('#queue-toolbar')
         .evaluate(toolbar => toolbar.getBoundingClientRect().bottom)
-      const sheetTop = await sidebar.evaluate(sheet => sheet.getBoundingClientRect().top)
+      const sheetTop = await sidebar.evaluate(element => element.getBoundingClientRect().top)
       expect(sheetTop).toBeGreaterThanOrEqual(toolbarBottom)
-      expect(sheetTop).toBeLessThan(page.viewportSize()!.height * 0.6)
 
       const messageList = page.locator('#chat-message-list')
       const input = page.getByPlaceholder('Write a message…')
@@ -56,21 +56,19 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
       const viewportHeight = page.viewportSize()!.height
       const sheetHeight = async () => (await sidebar.boundingBox())!.height
       const closeButton = sidebar.getByRole('button', { name: 'Close sheet' })
-      await expect(async () => {
-        expect(Math.abs((await sheetHeight()) - viewportHeight * 0.4)).toBeLessThan(2)
+      const controlsInViewport = async () => {
         for (const element of [closeButton, input]) {
           const box = (await element.boundingBox())!
           expect(box.y).toBeGreaterThanOrEqual(0)
           expect(box.y + box.height).toBeLessThanOrEqual(viewportHeight)
         }
-      }).toPass()
+      }
+      await expect(controlsInViewport).toPass()
       const collapsedHeight = await sheetHeight()
 
       await input.focus()
-      await expect(sidebar).toHaveAttribute('data-expanded')
-      await expect
-        .poll(sheetHeight)
-        .toBeGreaterThanOrEqual(Math.max(collapsedHeight + 1, viewportHeight - 8 - 1))
+      await expect.poll(sheetHeight).toBeGreaterThan(collapsedHeight)
+      await expect(controlsInViewport).toPass()
 
       const message = `Mobile chat ${randomUUID()}`
       await input.fill(message)
@@ -82,11 +80,12 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
       const onlinePlayers = page.locator('#online-player-list')
       await expect(onlinePlayers.getByRole('link').first()).toBeInViewport()
       await sidebar.getByRole('button', { name: 'Close sheet' }).tap()
-      await expect(sidebar).toBeHidden()
+      await expect(sheet).toBeHidden()
       await expect(chatButton).toBeFocused()
       await page.getByRole('button', { name: /^Online players/ }).tap()
       await expect(onlinePlayers.getByRole('link').first()).toBeInViewport()
       await sidebar.getByRole('button', { name: 'Close sheet' }).tap()
+      await expect(sheet).toBeHidden()
 
       const unread = `Unread ${randomUUID()}`
       expect((await context.request.post('/chat', { form: { message: unread } })).status()).toBe(

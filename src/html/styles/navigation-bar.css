@@ -145,7 +145,7 @@
     padding-left: 16px;
   }
 
-  @media (width >= 1024px) {
+  @media (width >= theme(--breakpoint-lg)) {
     .nav-wide #nav-menu > div {
       gap: 4px;
       padding: 12px 20px 12px 12px;
