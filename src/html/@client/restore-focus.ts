@@ -13,25 +13,37 @@ htmx.on('htmx:wsAfterMessage', () => {
   if (!lost || lost.isConnected) return
   if (document.activeElement && document.activeElement !== document.body) return
 
-  for (let el: Element | null = lost; el; el = el.parentElement) {
-    if (!el.id) continue
-    const replacement = document.getElementById(el.id)
-    if (!replacement) continue
-    if (el === lost) {
-      replacement.focus()
+  const href = lost.getAttribute('href')
+  let el: Element | null = lost
+  while (el) {
+    const replacement = el.id ? document.getElementById(el.id) : null
+    if (!replacement) {
+      el = el.parentElement
+      continue
+    }
+    const match =
+      el === lost
+        ? replacement
+        : [
+            href ? `[href="${CSS.escape(href)}"]` : '',
+            'button:not([disabled]), input:not([disabled])',
+            'a[href]',
+          ]
+            .filter(Boolean)
+            .flatMap(selector => Array.from(replacement.querySelectorAll<HTMLElement>(selector)))
+            .find(isFocusable)
+    if (match && isFocusable(match)) {
+      match.focus()
       return
     }
-    const href = lost.getAttribute('href')
-    const match = [
-      href ? `[href="${CSS.escape(href)}"]` : '',
-      'button:not([disabled]), input:not([disabled])',
-      'a[href]',
-    ]
-      .filter(Boolean)
-      .flatMap(selector => Array.from(replacement.querySelectorAll<HTMLElement>(selector)))
-      .find(element => element.checkVisibility())
-    if (!match) continue
-    match.focus()
-    return
+    el = replacement.parentElement
   }
 })
+
+function isFocusable(element: Element) {
+  return (
+    element instanceof HTMLElement &&
+    element.offsetParent !== null &&
+    getComputedStyle(element).visibility === 'visible'
+  )
+}

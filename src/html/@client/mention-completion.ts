@@ -141,6 +141,7 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
       nextIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1
     }
     selectItem(container, items[nextIndex]!)
+    items[nextIndex]!.scrollIntoView({ block: 'nearest' })
     return
   }
 
