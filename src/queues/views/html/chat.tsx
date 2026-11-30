@@ -83,10 +83,6 @@ function chatDayId(date: Date) {
   return `chat-day-${format(date, 'yyyy-MM-dd')}`
 }
 
-function chatDayMessages(date: Date) {
-  return `#${chatDayId(date)} .chat-day-messages`
-}
-
 function ChatDay(props: Html.PropsWithChildren<{ at: Date }>) {
   return (
     <div class="chat-day" id={chatDayId(props.at)}>
@@ -109,10 +105,7 @@ function groupByDay(messages: WithId<ChatMessageModel>[]) {
   return days
 }
 
-export function ChatMessageList(props: {
-  messages: WithId<ChatMessageModel>[]
-  before?: Date | undefined
-}) {
+export function ChatMessageList(props: { messages: WithId<ChatMessageModel>[] }) {
   let trigger = <></>
   if (props.messages.length > 0) {
     trigger = (
@@ -128,15 +121,13 @@ export function ChatMessageList(props: {
 
   return (
     <>
-      {groupByDay(props.messages).map(day => {
-        const at = day[0]!.at
-        const messages = day.map(message => <ChatMessage message={message} />)
-        return props.before && isSameDay(at, props.before) ? (
-          <div hx-swap-oob={`beforeend:${chatDayMessages(at)}`}>{messages}</div>
-        ) : (
-          <ChatDay at={at}>{messages}</ChatDay>
-        )
-      })}
+      {groupByDay(props.messages).map(day => (
+        <ChatDay at={day[0]!.at}>
+          {day.map(message => (
+            <ChatMessage message={message} />
+          ))}
+        </ChatDay>
+      ))}
       {trigger}
     </>
   )
@@ -204,7 +195,7 @@ async function ChatMessage(props: { message: WithId<ChatMessageModel> }) {
   const safeBody = props.message.body
   const messageId = props.message._id.toString()
   return (
-    <p class="chat-message" id={`msg-${messageId}`}>
+    <p class="chat-message" id={`msg-${messageId}`} data-at={props.message.at.getTime()}>
       <span class="message-text">
         <span class="at">{safeAt}</span> <ChatMessageAuthor author={props.message.author} />:{' '}
         <span class="body">{safeBody}</span>

@@ -342,26 +342,28 @@ test('live messages land in their day group whatever order they arrive in @6v6 @
   await page.getByRole('button', { name: 'Chat' }).click()
 
   // the second message after midnight arrives first, then the first one, then a late one
-  // from the day before
-  for (const [day, id, body] of [
-    ['2099-01-02', 'f00000000000000000000002', 'second after midnight'],
-    ['2099-01-02', 'f00000000000000000000001', 'first after midnight'],
-    ['2099-01-01', 'f00000000000000000000000', 'last before midnight'],
+  // from the day before, then the first one again; ids are minted out of send order (as after
+  // an instance merge), so only the send time orders the messages
+  for (const [day, at, id, body] of [
+    ['2099-01-02', '4070995260000', 'f00000000000000000000001', 'second after midnight'],
+    ['2099-01-02', '4070995200000', 'f00000000000000000000002', 'first after midnight'],
+    ['2099-01-01', '4070995140000', 'f00000000000000000000000', 'last before midnight'],
+    ['2099-01-02', '4070995200000', 'f00000000000000000000002', 'first after midnight'],
   ]) {
     await page.evaluate(
-      ([day, id, body]) => {
+      ([day, at, id, body]) => {
         window.htmx.swap(
           '#chat-message-list',
           `<div id="chat-message-list" hx-swap-oob="afterbegin">
             <div class="chat-day" id="chat-day-${day}">
               <div class="chat-date-separator"><span>${day}</span></div>
-              <div class="chat-day-messages"><p class="chat-message" id="msg-${id}">${body}</p></div>
+              <div class="chat-day-messages"><p class="chat-message" id="msg-${id}" data-at="${at}">${body}</p></div>
             </div>
           </div>`,
           { swapStyle: 'none', swapDelay: 0, settleDelay: 0 },
         )
       },
-      [day, id, body],
+      [day, at, id, body],
     )
   }
 
