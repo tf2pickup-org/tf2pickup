@@ -177,7 +177,6 @@ function enableGestures(sheet: HTMLElement) {
 
 onLoadWithAttr('data-queue-sheet', sheet => {
   updateComposer(sheet)
-  filterPlayers(sheet)
   enableGestures(sheet)
   if (!mobile.matches) {
     // Wait for tabs.ts to reveal #tab-chat; focusing a display:none input is a no-op.
