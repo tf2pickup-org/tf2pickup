@@ -48,11 +48,24 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
         messageList.getByText(`${historyLength}: ${history}`, { exact: true }),
       ).toBeInViewport()
 
-      await page.locator('.queue-alerts').evaluate(alerts => {
-        const banner = document.createElement('div')
-        banner.style.height = '200vh'
-        alerts.prepend(banner)
-      })
+      const addBanner = (height: string) =>
+        page.locator('.queue-alerts').evaluate((alerts, height) => {
+          const banner = document.createElement('div')
+          banner.style.height = height
+          alerts.prepend(banner)
+        }, height)
+      const toolbarBottomNow = () =>
+        page.locator('#queue-toolbar').evaluate(toolbar => toolbar.getBoundingClientRect().bottom)
+
+      await addBanner('40px')
+      await expect(async () => {
+        const movedToolbarBottom = await toolbarBottomNow()
+        expect(movedToolbarBottom).toBeGreaterThan(toolbarBottom)
+        const movedSheetTop = await sidebar.evaluate(element => element.getBoundingClientRect().top)
+        expect(movedSheetTop).toBeGreaterThanOrEqual(movedToolbarBottom)
+      }).toPass()
+
+      await addBanner('200vh')
       const viewportHeight = page.viewportSize()!.height
       const sheetHeight = async () => (await sidebar.boundingBox())!.height
       const closeButton = sidebar.getByRole('button', { name: 'Close sheet' })

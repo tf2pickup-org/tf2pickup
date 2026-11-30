@@ -10,10 +10,7 @@ const mentionSoundId = 'sound-mention'
 const channel = 'BroadcastChannel' in globalThis ? new BroadcastChannel('tf2pickup-mention') : null
 
 const mobile = matchMedia('(width < 64rem)')
-const chatStates = new WeakMap<
-  HTMLElement,
-  { isAtBottom(): boolean; acknowledgeMentions(): void }
->()
+const chatStates = new WeakMap<HTMLElement, { isAtBottom(): boolean; clearUnread(): void }>()
 let hasMention = false
 
 function currentChatState() {
@@ -79,7 +76,7 @@ function maybeClear() {
 // BroadcastChannel does not echo to the sender, so this cannot loop back.
 channel?.addEventListener('message', () => {
   clearMention()
-  currentChatState()?.acknowledgeMentions()
+  currentChatState()?.clearUnread()
 })
 
 // Re-apply prefix if SetTitle overwrites document.title while mentioned
@@ -121,39 +118,41 @@ onLoadWithAttr('data-queue-chat', chat => {
   if (!sheet || !count || !pill || !opener || !badge) return
 
   const viewer = sheet.dataset['viewer']
-  const read = new Set<string>()
-  const messages = () => Array.from(chat.querySelectorAll<HTMLElement>('.chat-message'))
-  const sentAt = (message: HTMLElement) => Number(message.dataset['at'])
-  const loadedUntil = Math.max(0, ...messages().map(sentAt))
-  const unreadMessages = () =>
-    messages().filter(message => sentAt(message) > loadedUntil && !read.has(message.id))
-  const mentionsViewer = (message: HTMLElement) =>
-    viewer !== undefined && message.querySelector(`a.mention[href="/players/${viewer}"]`) !== null
+  const unread = new Set<string>()
+  const sentAt = (message: Element) => Number(message.getAttribute('data-at'))
+  const rowsIn = (node: Node) =>
+    node instanceof Element
+      ? node.matches('.chat-message')
+        ? [node]
+        : Array.from(node.querySelectorAll('.chat-message'))
+      : []
+  let readUntil = Math.max(0, ...rowsIn(chat).map(sentAt))
+  const mentionsViewer = (id: string) =>
+    viewer !== undefined &&
+    document.getElementById(id)?.querySelector(`a.mention[href="/players/${viewer}"]`) != null
   const isAtBottom = () => (messageList()?.scrollTop ?? 0) >= -8
-  let unread: HTMLElement[] = []
 
   const renderUnread = () => {
     const visible = isChatVisible()
-    count.hidden = unread.length === 0
-    count.textContent = String(unread.length)
-    pill.hidden = unread.length === 0 || !visible || isAtBottom()
-    pill.textContent = `${unread.length} new ${unread.length === 1 ? 'message' : 'messages'} ↓`
+    count.hidden = unread.size === 0
+    count.textContent = String(unread.size)
+    pill.hidden = unread.size === 0 || !visible || isAtBottom()
+    pill.textContent = `${unread.size} new ${unread.size === 1 ? 'message' : 'messages'} ↓`
 
-    const mentioned = unread.some(mentionsViewer)
-    badge.hidden = unread.length === 0
+    const mentioned = [...unread].some(mentionsViewer)
+    badge.hidden = unread.size === 0
     badge.toggleAttribute('data-mention', mentioned)
     badge.textContent = mentioned ? '@' : ''
     opener.ariaLabel = mentioned
       ? 'Open chat, new mention'
-      : unread.length
+      : unread.size
         ? 'Open chat, unread messages'
         : 'Open chat'
   }
 
   function readIfAtBottom() {
     if (isUserReadingChat()) {
-      messages().forEach(message => read.add(message.id))
-      unread = []
+      clearUnread()
       maybeClear()
     }
     renderUnread()
@@ -165,13 +164,16 @@ onLoadWithAttr('data-queue-chat', chat => {
     readIfAtBottom()
   }
 
-  function acknowledgeMentions() {
-    unread.filter(mentionsViewer).forEach(message => read.add(message.id))
-    unread = unreadMessages()
+  function clearUnread() {
+    for (const id of unread) {
+      const message = document.getElementById(id)
+      if (message) readUntil = Math.max(readUntil, sentAt(message))
+    }
+    unread.clear()
     renderUnread()
   }
 
-  chatStates.set(chat, { isAtBottom, acknowledgeMentions })
+  chatStates.set(chat, { isAtBottom, clearUnread })
   pill.addEventListener('click', jumpToNewest)
   chat.addEventListener('scroll', readIfAtBottom, true)
   sheet.addEventListener('queue-sheet:change', readIfAtBottom)
@@ -181,19 +183,32 @@ onLoadWithAttr('data-queue-chat', chat => {
 
   const observer = new MutationObserver(records => {
     const list = messageList()
-    if (!records.some(record => record.target === chat || list?.contains(record.target))) return
-    for (const record of records) {
+    const relevant = records.filter(
+      record => record.target === chat || list?.contains(record.target),
+    )
+    let changed = false
+    for (const record of relevant) {
+      for (const node of record.removedNodes) {
+        for (const message of rowsIn(node)) changed = unread.delete(message.id) || changed
+      }
+    }
+    for (const record of relevant) {
       for (const node of record.addedNodes) {
         if (viewer && node instanceof HTMLElement) {
           node.querySelectorAll(`a.mention[href="/players/${viewer}"]`).forEach(mention => {
             mention.classList.add('mention-me')
           })
         }
+        for (const message of rowsIn(node)) {
+          if (message.isConnected && sentAt(message) > readUntil && !unread.has(message.id)) {
+            unread.add(message.id)
+            changed = true
+          }
+        }
       }
     }
-
-    unread = unreadMessages()
-    if (mobile.matches && isUserReadingChat() && unread.length) jumpToNewest()
+    if (!changed) return
+    if (mobile.matches && isUserReadingChat()) jumpToNewest()
     else readIfAtBottom()
   })
   if (viewer) {
