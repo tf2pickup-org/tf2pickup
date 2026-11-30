@@ -35,12 +35,4 @@ describe('send()', () => {
       }),
     )
   })
-
-  it('skips deleted messages when looking up the previous message', async () => {
-    await send({ author: '76561198000000000' as SteamId64, body: 'hi' })
-    expect(collections.chatMessages.findOne).toHaveBeenLastCalledWith(
-      expect.objectContaining({ deletedAt: { $exists: false } }),
-      expect.anything(),
-    )
-  })
 })

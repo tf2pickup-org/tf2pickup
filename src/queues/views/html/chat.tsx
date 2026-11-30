@@ -146,20 +146,9 @@ ChatMessages.remove = function (messageId: string) {
   return <p id={`msg-${messageId}`} hx-swap-oob="delete"></p>
 }
 
-ChatMessages.append = function (props: {
-  message: WithId<ChatMessageModel>
-  previousMessageAt?: Date | undefined
-}) {
-  if (props.previousMessageAt && isSameDay(props.message.at, props.previousMessageAt)) {
-    return (
-      <div
-        hx-swap-oob={`afterbegin:#${chatDayId(props.message.at)}:first-child .chat-day-messages`}
-      >
-        <ChatMessage message={props.message} />
-      </div>
-    )
-  }
-
+// The client folds the group into the one already shown for that day (see @client/chat-days.ts),
+// so the message lands whatever order messages are delivered in.
+ChatMessages.append = function (props: { message: WithId<ChatMessageModel> }) {
   return (
     <div id="chat-message-list" hx-swap-oob="afterbegin">
       <ChatDay at={props.message.at}>

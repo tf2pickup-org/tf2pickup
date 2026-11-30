@@ -52,13 +52,7 @@ export async function send(params: SendParams): Promise<WithId<ChatMessageModel>
       throw errors.internalServerError('could not send chat message')
     }
 
-    const previousMessage = await collections.chatMessages.findOne(
-      { at: { $lt: message.at }, deletedAt: { $exists: false } },
-      {
-        sort: { at: -1 },
-      },
-    )
-    events.emit('chat:messageSent', { message, previousMessage: previousMessage ?? undefined })
+    events.emit('chat:messageSent', { message })
     return message
   })
 }

@@ -13,10 +13,7 @@ export interface SharedParts {
   onlinePlayers?: boolean
   streams?: boolean
   substitutionRequests?: boolean
-  chat?:
-    | 'all'
-    | { append: WithId<ChatMessageModel>; previousMessageAt?: Date | undefined }
-    | { remove: string }
+  chat?: 'all' | { append: WithId<ChatMessageModel> } | { remove: string }
   banAlerts?: boolean
   runningGame?: boolean
 }
@@ -48,7 +45,7 @@ export function sharedParts(parts: SharedParts): Fragment[] {
       chat === 'all'
         ? ChatMessages()
         : 'append' in chat
-          ? ChatMessages.append({ message: chat.append, previousMessageAt: chat.previousMessageAt })
+          ? ChatMessages.append({ message: chat.append })
           : ChatMessages.remove(chat.remove)
     fragments.push(({ steamId }) => steamId !== undefined && html)
   }

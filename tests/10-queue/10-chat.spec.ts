@@ -333,3 +333,45 @@ test('links inside chat messages are clickable @6v6 @9v9', async ({ users }) => 
     await expect(link).toHaveAttribute('rel', 'noreferrer noopener')
   }
 })
+
+test('live messages land in their day group whatever order they arrive in @6v6 @9v9', async ({
+  users,
+}) => {
+  const page = await users.getNext().page()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Chat' }).click()
+
+  // the second message after midnight arrives first, then the first one, then a late one
+  // from the day before
+  for (const [day, id, body] of [
+    ['2099-01-02', 'f00000000000000000000002', 'second after midnight'],
+    ['2099-01-02', 'f00000000000000000000001', 'first after midnight'],
+    ['2099-01-01', 'f00000000000000000000000', 'last before midnight'],
+  ]) {
+    await page.evaluate(
+      ([day, id, body]) => {
+        window.htmx.swap(
+          '#chat-message-list',
+          `<div id="chat-message-list" hx-swap-oob="afterbegin">
+            <div class="chat-day" id="chat-day-${day}">
+              <div class="chat-date-separator"><span>${day}</span></div>
+              <div class="chat-day-messages"><p class="chat-message" id="msg-${id}">${body}</p></div>
+            </div>
+          </div>`,
+          { swapStyle: 'none', swapDelay: 0, settleDelay: 0 },
+        )
+      },
+      [day, id, body],
+    )
+  }
+
+  const list = page.locator('#chat-message-list')
+  await expect(list.locator('.chat-day[id^="chat-day-2099-"]')).toHaveCount(2)
+  await expect(list.locator('#chat-day-2099-01-02 .chat-message')).toHaveText([
+    'second after midnight',
+    'first after midnight',
+  ])
+  await expect(list.locator('#chat-day-2099-01-01 .chat-message')).toHaveText([
+    'last before midnight',
+  ])
+})

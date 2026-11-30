@@ -73,23 +73,8 @@ describe('ChatMessageList', () => {
 })
 
 describe('ChatMessages.append', () => {
-  it('adds a message from the same day to that day group', async () => {
-    const root = parse(
-      await ChatMessages.append({
-        message: message(today),
-        previousMessageAt: new Date(2026, 10, 12, 8, 0),
-      }),
-    )
-    expect(root.querySelector('[hx-swap-oob]')?.getAttribute('hx-swap-oob')).toBe(
-      'afterbegin:#chat-day-2026-11-12:first-child .chat-day-messages',
-    )
-    expect(root.querySelector('.chat-date-separator')).toBeNull()
-  })
-
-  it('starts a new day group when the day changes', async () => {
-    const root = parse(
-      await ChatMessages.append({ message: message(today), previousMessageAt: yesterday }),
-    )
+  it('delivers the message in a day group of its own', async () => {
+    const root = parse(await ChatMessages.append({ message: message(today) }))
     expect(
       root.querySelectorAll('[hx-swap-oob]').map(el => [el.id, el.getAttribute('hx-swap-oob')]),
     ).toEqual([['chat-message-list', 'afterbegin']])
