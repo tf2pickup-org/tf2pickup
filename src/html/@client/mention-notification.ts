@@ -188,11 +188,6 @@ onLoadWithAttr('data-queue-chat', chat => {
     )
     let changed = false
     for (const record of relevant) {
-      for (const node of record.removedNodes) {
-        for (const message of rowsIn(node)) changed = unread.delete(message.id) || changed
-      }
-    }
-    for (const record of relevant) {
       for (const node of record.addedNodes) {
         if (viewer && node instanceof HTMLElement) {
           node.querySelectorAll(`a.mention[href="/players/${viewer}"]`).forEach(mention => {
@@ -200,12 +195,16 @@ onLoadWithAttr('data-queue-chat', chat => {
           })
         }
         for (const message of rowsIn(node)) {
-          if (message.isConnected && sentAt(message) > readUntil && !unread.has(message.id)) {
+          const fresh = message.hasAttribute('data-chat-live') || sentAt(message) > readUntil
+          if (message.isConnected && fresh && !unread.has(message.id)) {
             unread.add(message.id)
             changed = true
           }
         }
       }
+    }
+    for (const id of unread) {
+      if (!document.getElementById(id)) changed = unread.delete(id)
     }
     if (!changed) return
     if (mobile.matches && isUserReadingChat()) jumpToNewest()

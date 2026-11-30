@@ -188,6 +188,8 @@
     }
 
     @media (width < theme(--breakpoint-lg)) {
+      container-type: size;
+
       .chat-empty {
         align-self: center;
         width: 100%;
@@ -293,7 +295,7 @@
 
       .chat-prompt-container .mention-completion {
         margin-inline: 0;
-        max-height: min(200px, 38dvh);
+        max-height: min(200px, 38dvh, calc(100cqh - 72px));
 
         li {
           min-height: 36px;
