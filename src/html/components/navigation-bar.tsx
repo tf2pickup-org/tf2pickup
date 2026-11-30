@@ -7,7 +7,9 @@ import {
   IconHeart,
   IconLogout,
   IconMenu2,
+  IconMessageCircle,
   IconSettings,
+  IconUserCircle,
   IconX,
 } from './icons'
 import { IconBrandSteam } from './icons/icon-brand-steam'
@@ -18,13 +20,32 @@ import { environment } from '../../environment'
 import { playerAvatarUrl } from '../../shared/player-avatar-url'
 import { isCurrentPage } from '../is-current-page'
 
-export function NavigationBar(props: { wide?: boolean } = {}) {
+export function NavigationBar(props: { wide?: boolean; queueOnlineCount?: JSX.Element } = {}) {
   const user = requestContext.get('user')
+  const queueHeader = props.queueOnlineCount !== undefined
+  const menuToggle = (
+    <button
+      class="p-3 text-zinc-200 lg:hidden"
+      id="toggle-nav-menu"
+      aria-label="Toggle menu"
+      aria-controls="nav-menu"
+      aria-expanded="false"
+    >
+      <span id="nav-menu-icon-open">
+        <IconMenu2 size={28} />
+      </span>
+      <span id="nav-menu-icon-close" class="hidden">
+        <IconX size={28} />
+      </span>
+    </button>
+  )
   return (
     <nav
       class={[
-        'relative flex min-h-[64px] flex-row justify-center lg:min-h-[95px]',
+        'relative flex flex-row justify-center lg:min-h-[95px]',
+        queueHeader ? 'min-h-14' : 'min-h-16',
         props.wide ? 'nav-wide' : '',
+        queueHeader && 'nav-queue',
       ]}
     >
       <div
@@ -33,21 +54,7 @@ export function NavigationBar(props: { wide?: boolean } = {}) {
           props.wide ? 'w-full px-4' : 'container px-2 lg:px-0',
         ]}
       >
-        <button
-          class="p-3 text-zinc-200 lg:hidden"
-          id="toggle-nav-menu"
-          aria-label="Toggle menu"
-          aria-controls="nav-menu"
-          aria-expanded="false"
-        >
-          <span id="nav-menu-icon-open">
-            <IconMenu2 size={28} />
-          </span>
-          <span id="nav-menu-icon-close" class="hidden">
-            <IconX size={28} />
-          </span>
-        </button>
-
+        {!queueHeader && menuToggle}
         <a href="/" class={['self-center', !props.wide && 'lg:mx-1']}>
           <img
             alt={`${environment.WEBSITE_NAME} logo`}
@@ -57,29 +64,91 @@ export function NavigationBar(props: { wide?: boolean } = {}) {
           />
         </a>
 
+        {queueHeader && (
+          <div class="ml-auto flex items-center lg:hidden">
+            <button
+              type="button"
+              class="queue-header-action relative"
+              aria-label="Open chat"
+              aria-haspopup="dialog"
+              aria-controls="queue-sheet"
+              aria-expanded="false"
+              data-queue-sheet-open="chat"
+              data-umami-event="chat-sheet-open"
+              data-umami-event-tab="chat"
+            >
+              <IconMessageCircle size={24} />
+              <span class="queue-chat-badge" data-chat-badge hidden></span>
+            </button>
+            <button
+              type="button"
+              class="queue-header-action"
+              aria-haspopup="dialog"
+              aria-controls="queue-sheet"
+              aria-expanded="false"
+              data-queue-sheet-open="online"
+              data-umami-event="online-sheet-open"
+              data-umami-event-tab="online"
+            >
+              <IconUserCircle size={24} />
+              <span class="sr-only">Online players</span>
+              {props.queueOnlineCount as 'safe'}
+            </button>
+            {menuToggle}
+          </div>
+        )}
+
         <div
           id="nav-menu"
-          class="hidden flex-row items-center gap-5 font-medium max-lg:fixed max-lg:inset-x-0 max-lg:top-16 max-lg:bottom-0 max-lg:z-40 max-lg:flex-col max-lg:items-stretch max-lg:overflow-y-auto max-lg:bg-zinc-950 max-lg:py-4 lg:ml-auto lg:flex"
+          class={[
+            'hidden flex-row items-center gap-5 font-medium max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0',
+            queueHeader ? 'max-lg:top-14' : 'max-lg:top-16',
+            'max-lg:z-40 max-lg:flex-col max-lg:items-stretch max-lg:overflow-y-auto max-lg:bg-zinc-950 max-lg:py-4 lg:ml-auto lg:flex',
+          ]}
         >
+          {queueHeader && (
+            <div class="px-4 pb-3 lg:hidden">
+              {user ? (
+                <a
+                  href={`/players/${user.player.steamId}`}
+                  class="flex min-h-11 items-center gap-3"
+                  preload="mousedown"
+                >
+                  <img
+                    src={playerAvatarUrl(user.player.avatar, 'medium')}
+                    class="size-9 rounded"
+                    alt=""
+                  />
+                  <span class="truncate font-bold" safe>
+                    {user.player.name}
+                  </span>
+                </a>
+              ) : (
+                <SteamButton showMobileLabel />
+              )}
+            </div>
+          )}
           <Menu wide={props.wide === true} />
         </div>
 
-        <div class={props.wide ? 'ml-auto' : 'ml-auto lg:ml-3'}>
+        <div class={[props.wide ? 'ml-auto' : 'ml-auto lg:ml-3', queueHeader && 'max-lg:hidden']}>
           {user ? (
             <>
-              <a
-                href={`/players/${user.player.steamId}`}
-                class="block p-1 lg:hidden"
-                aria-label="My profile"
-                preload="mousedown"
-              >
-                <img
-                  src={playerAvatarUrl(user.player.avatar, 'medium')}
-                  width="64"
-                  class="h-[36px] w-[36px] rounded-[3px]"
-                  alt={`${user.player.name}'s avatar`}
-                />
-              </a>
+              {!queueHeader && (
+                <a
+                  href={`/players/${user.player.steamId}`}
+                  class="block p-1 lg:hidden"
+                  aria-label="My profile"
+                  preload="mousedown"
+                >
+                  <img
+                    src={playerAvatarUrl(user.player.avatar, 'medium')}
+                    width="64"
+                    class="h-[36px] w-[36px] rounded-[3px]"
+                    alt={`${user.player.name}'s avatar`}
+                  />
+                </a>
+              )}
               <div class="max-lg:hidden">
                 <Profile {...user.player} />
               </div>
@@ -199,7 +268,7 @@ function MenuItem({ href, children }: Html.PropsWithChildren<{ href: string }>) 
   )
 }
 
-function SteamButton() {
+function SteamButton(props: { showMobileLabel?: boolean } = {}) {
   return (
     <a
       href="/auth/steam"
@@ -207,7 +276,7 @@ function SteamButton() {
       hx-boost="false"
       data-umami-event="login-steam"
     >
-      <span class="max-lg:hidden">Sign in through Steam</span>
+      <span class={props.showMobileLabel ? undefined : 'max-lg:hidden'}>Sign in through Steam</span>
       <div class="icon">
         <IconBrandSteam />
       </div>

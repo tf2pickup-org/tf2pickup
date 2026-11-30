@@ -59,18 +59,141 @@
       overflow-y: auto;
     }
 
-    @media (width < theme(--breakpoint-lg)) {
-      padding: 8px;
+    .queue-sheet-header {
+      display: contents;
+    }
+  }
+
+  .queue-sheet-scrim {
+    display: none;
+  }
+
+  @media (width < theme(--breakpoint-lg)) {
+    html:has(.queue-sidebar[data-open]) {
+      overflow: hidden;
+    }
+
+    .queue-sheet-scrim:has(+ .queue-sidebar[data-open]) {
+      position: fixed;
+      inset: 0;
+      z-index: 41;
+      display: block;
+      background: rgb(0 0 0 / 62%);
+      touch-action: none;
+    }
+
+    .queue-sidebar {
+      position: fixed;
+      inset: auto 0 var(--queue-keyboard-inset, 0px);
+      z-index: 42;
+      height: calc(100dvh - var(--queue-sheet-top, 34dvh));
+      min-height: min(240px, calc(var(--queue-viewport-height, 100dvh) - 8px));
+      max-height: calc(var(--queue-viewport-height, 100dvh) - 8px);
+      border-width: 1px 0 0;
+      border-radius: 16px 16px 0 0;
+      padding: 0 16px env(safe-area-inset-bottom);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+
+      .chat,
+      #tab-online-player-list {
+        min-height: 160px;
+      }
+
+      &:not([data-open]) {
+        display: none;
+      }
+
+      &[data-expanded] {
+        height: 100dvh;
+      }
+
+      .queue-sheet-header {
+        display: grid;
+        flex: none;
+        grid-template-columns: minmax(0, 1fr) 44px;
+        align-items: center;
+        column-gap: 10px;
+        margin-bottom: 4px;
+      }
+
+      .queue-sheet-handle {
+        display: grid;
+        grid-column: 1 / -1;
+        place-items: center;
+        height: 24px;
+        touch-action: none;
+
+        &::before {
+          content: '';
+          width: 40px;
+          height: 4px;
+          border-radius: 999px;
+          background: var(--color-zinc-600);
+        }
+      }
 
       .tab {
+        min-height: 44px;
         margin-bottom: 0;
+        padding: 3px;
+        border-radius: 6px;
       }
 
-      .online-player-list,
-      .chat {
-        /* The mobile sidebar sizes to its contents, so use each panel's own size. */
-        flex: none;
+      .tab-link {
+        min-height: 42px;
+        height: auto;
+        border-radius: 4px;
+
+        &.has-mention::after {
+          content: none;
+        }
       }
+
+      .queue-sheet-close {
+        display: grid;
+        place-items: center;
+        height: 44px;
+        border-radius: 6px;
+        background: var(--color-surface-raised);
+      }
+
+      .queue-chat-count {
+        border-radius: 999px;
+        background: var(--color-crimson-700);
+        color: var(--color-white);
+        padding: 0 6px;
+        font-size: 12px;
+      }
+    }
+
+    .queue-sheet-empty {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px;
+      text-align: center;
+      color: var(--color-text-muted);
+
+      svg {
+        color: var(--color-zinc-600);
+      }
+
+      strong {
+        color: var(--color-zinc-100);
+      }
+
+      .nav-steam-button {
+        padding: 10px 16px;
+        margin-top: 8px;
+      }
+    }
+
+    html:has(.queue-sidebar[data-open]) :is(.app-snackbar, .flash-message-list) {
+      z-index: 43;
     }
   }
 }

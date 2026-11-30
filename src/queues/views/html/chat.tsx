@@ -1,12 +1,18 @@
 import Html from '@kitajs/html'
-import { format, isSameDay, isToday, isYesterday } from 'date-fns'
+import { format, isSameDay, isToday, isYesterday, max } from 'date-fns'
 import type { WithId } from 'mongodb'
 import { chat } from '../../../chat'
 import type {
   ChatMessageAuthor,
   ChatMessageModel,
 } from '../../../database/models/chat-message.model'
-import { IconLoader3, IconSend2, IconX } from '../../../html/components/icons'
+import {
+  IconLoader3,
+  IconLock,
+  IconMessageCircle,
+  IconSend2,
+  IconX,
+} from '../../../html/components/icons'
 import { players } from '../../../players'
 import type { User } from '../../../auth/types/user'
 import { PlayerRole } from '../../../database/models/player.model'
@@ -15,18 +21,25 @@ import { isDeletedUser } from '../../../shared/types/steam-id-64'
 
 export async function Chat(props: { user?: User | undefined }) {
   const isAdmin = props.user?.player.roles.includes(PlayerRole.admin) ?? false
-  const isMuted = props.user
+  const mutes = props.user
     ? players.restrictions.active(
         await players.bySteamId(props.user.player.steamId, ['chatMutes']),
         'chatMute',
-      ).length > 0
-    : false
+      )
+    : []
+  const mutedUntil = mutes.length ? max(mutes.map(mute => mute.end)) : undefined
   return (
-    <div class="chat" id="chat" data-is-admin={isAdmin ? '' : undefined}>
+    <div class="chat" id="chat" data-queue-chat data-is-admin={isAdmin ? '' : undefined}>
       {props.user ? (
         <>
           <ChatMessages />
-          <ChatPrompt isMuted={isMuted} />
+          <button
+            class="chat-new-messages lg:hidden"
+            type="button"
+            data-chat-new-messages
+            hidden
+          ></button>
+          <ChatPrompt mutedUntil={mutedUntil} />
         </>
       ) : (
         <ChatLogInPrompt />
@@ -37,15 +50,29 @@ export async function Chat(props: { user?: User | undefined }) {
 
 async function ChatLogInPrompt() {
   return (
-    <div class="flex flex-1 flex-col items-center">
-      <p class="text-zinc-400">
-        You need to{' '}
-        <a href="/auth/steam" hx-boost="false" data-umami-event="login-steam">
-          sign in
-        </a>{' '}
-        to see the chat.
-      </p>
-    </div>
+    <>
+      <div class="queue-sheet-empty lg:hidden">
+        <IconLock size={36} />
+        <strong>Sign in to see the chat</strong>
+        <a
+          href="/auth/steam"
+          class="nav-steam-button"
+          hx-boost="false"
+          data-umami-event="login-steam"
+        >
+          Sign in through Steam
+        </a>
+      </div>
+      <div class="flex flex-1 flex-col items-center max-lg:hidden">
+        <p class="text-zinc-400">
+          You need to{' '}
+          <a href="/auth/steam" hx-boost="false" data-umami-event="login-steam">
+            sign in
+          </a>{' '}
+          to see the chat.
+        </p>
+      </div>
+    </>
   )
 }
 
@@ -53,6 +80,11 @@ export async function ChatMessages() {
   return (
     <div class="message-list" id="chat-message-list">
       <ChatMessageList messages={await chat.getSnapshot()} />
+      <div class="queue-sheet-empty chat-empty lg:hidden">
+        <IconMessageCircle size={36} />
+        <strong>No messages yet</strong>
+        <span>Start the conversation with a message.</span>
+      </div>
     </div>
   )
 }
@@ -143,18 +175,35 @@ ChatMessages.append = function (props: { message: WithId<ChatMessageModel> }) {
   return (
     <div id="chat-message-list" hx-swap-oob="afterbegin">
       <ChatDay at={props.message.at}>
-        <ChatMessage message={props.message} />
+        <ChatMessage message={props.message} live />
       </ChatDay>
     </div>
   )
 }
 
-export function ChatPrompt(props: { isMuted: boolean }) {
-  if (props.isMuted) {
+export function ChatPrompt(props: { mutedUntil?: Date | undefined }) {
+  if (props.mutedUntil) {
     return (
       <div class="chat-prompt-container" id="chat-prompt-container">
-        <div class="m-2 flex flex-row gap-2">
+        <div class="m-2 flex flex-row gap-2 max-lg:hidden">
           <input type="text" class="flex-1" placeholder="you are currently muted" disabled />
+        </div>
+        <div class="chat-composer lg:hidden">
+          <div class="chat-composer-status">
+            <IconLock size={18} />
+            <span>
+              You are muted until{' '}
+              {
+                format(
+                  props.mutedUntil,
+                  isToday(props.mutedUntil) ? 'HH:mm' : 'yyyy-MM-dd HH:mm',
+                ) as 'safe'
+              }
+            </span>
+          </div>
+          <button type="button" class="chat-send" disabled aria-label="Send message">
+            <IconSend2 />
+          </button>
         </div>
       </div>
     )
@@ -164,7 +213,7 @@ export function ChatPrompt(props: { isMuted: boolean }) {
     <div class="chat-prompt-container" id="chat-prompt-container">
       <div class="mention-completion" id="mention-completion" style="display: none;"></div>
       <form
-        class="m-2 flex flex-row gap-2"
+        class="chat-composer flex flex-row gap-2 lg:m-2"
         id="chat-prompt"
         hx-post="/chat"
         hx-swap="none"
@@ -178,10 +227,15 @@ export function ChatPrompt(props: { isMuted: boolean }) {
           placeholder="Send message..."
           name="message"
           autocomplete="off"
-          autofocus
+          data-chat-composer-input
+          aria-label="Write a message"
           required
         />
-        <button class="text-zinc-200" type="submit">
+        <div class="chat-composer-status lg:hidden" role="status">
+          <IconLock size={18} />
+          <span>Reconnecting…</span>
+        </div>
+        <button class="chat-send text-zinc-200" type="submit">
           <IconSend2 />
           <span class="sr-only">Send message</span>
         </button>
@@ -190,14 +244,22 @@ export function ChatPrompt(props: { isMuted: boolean }) {
   )
 }
 
-async function ChatMessage(props: { message: WithId<ChatMessageModel> }) {
+async function ChatMessage(props: { message: WithId<ChatMessageModel>; live?: boolean }) {
   const safeAt = format(props.message.at, 'HH:mm')
   const safeBody = props.message.body
   const messageId = props.message._id.toString()
   return (
-    <p class="chat-message" id={`msg-${messageId}`} data-at={props.message.at.getTime()}>
+    <p
+      class="chat-message"
+      id={`msg-${messageId}`}
+      data-at={props.message.at.getTime()}
+      data-chat-live={props.live ? '' : undefined}
+    >
       <span class="message-text">
-        <span class="at">{safeAt}</span> <ChatMessageAuthor author={props.message.author} />:{' '}
+        <span class="message-meta">
+          <span class="at">{safeAt}</span> <ChatMessageAuthor author={props.message.author} />
+          <span class="message-colon">:</span>
+        </span>{' '}
         <span class="body">{safeBody}</span>
       </span>
       <button
@@ -209,7 +271,7 @@ async function ChatMessage(props: { message: WithId<ChatMessageModel> }) {
         title="Delete message"
       >
         <IconX />
-        <span class="sr-only">Delete message</span>
+        <span class="delete-label">Delete message</span>
       </button>
     </p>
   )

@@ -2,7 +2,6 @@ import type { QueueModel } from '../../database/models/queue.model'
 import { IsInQueue } from '../views/html/is-in-queue'
 import { QueueSwitcher } from '../views/html/queue-switcher'
 import { SetTitle } from '../views/html/set-title'
-import { playerCounts } from '../player-counts'
 import type { QueueParts } from '../page/queue-parts'
 import type { Fragment } from '../page/send-to-pages'
 import { getPoolView } from './get-pool-view'
@@ -54,11 +53,8 @@ export async function captainQueueParts(queue: QueueModel, parts: QueueParts): P
   }
 
   if (parts.counts) {
-    const [title, { current }] = await Promise.all([SetTitle({ queue }), playerCounts(queue)])
-    fragments.push(
-      () => title,
-      () => <span id="queue-current-player-count">{current}</span>,
-    )
+    const title = await SetTitle({ queue })
+    fragments.push(() => title)
   }
 
   if (parts.membership) {

@@ -19,7 +19,6 @@ vi.mock('./get-pool-view', () => ({
   getPoolView: () => Promise.resolve(poolView.view),
 }))
 vi.mock('../views/html/set-title', () => ({ SetTitle: () => '<title id="set-title"></title>' }))
-vi.mock('../player-counts', () => ({ playerCounts: () => Promise.resolve({ current: 4 }) }))
 vi.mock('../views/html/is-in-queue', () => ({ IsInQueue: () => '<div id="is-in-queue"></div>' }))
 vi.mock('../views/html/queue-switcher', () => ({
   QueueSwitcher: () => '<div id="queue-switcher"></div>',

@@ -31,7 +31,7 @@ export function sharedParts(parts: SharedParts): Fragment[] {
   }
 
   if (parts.onlinePlayers) {
-    fragments.push(once(OnlinePlayerCount()), once(OnlinePlayerList()))
+    fragments.push(once(OnlinePlayerCount.updates()), once(OnlinePlayerList()))
   }
 
   if (parts.streams) {

@@ -36,6 +36,10 @@ function selectItem(container: HTMLElement, item: HTMLLIElement) {
     li.removeAttribute('aria-selected')
   })
   item.setAttribute('aria-selected', 'true')
+  const box = container.getBoundingClientRect()
+  const row = item.getBoundingClientRect()
+  if (row.top < box.top) container.scrollTop -= box.top - row.top
+  else if (row.bottom > box.bottom) container.scrollTop += row.bottom - box.bottom
 }
 
 function acceptCompletion(input: HTMLInputElement, container: HTMLElement) {
@@ -78,6 +82,7 @@ async function fetchCompletions(query: string, container: HTMLElement) {
 
     container.innerHTML = html
     showDropdown(container)
+    container.scrollTop = 0
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') {
       return

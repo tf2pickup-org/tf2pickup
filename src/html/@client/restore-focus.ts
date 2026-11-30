@@ -1,4 +1,5 @@
 import htmx from './htmx'
+import { isFocusable } from './is-focusable'
 
 // htmx restores focus after its own swaps, but the ws extension swaps via oobSwap, which doesn't.
 let focused: Element | null = null
@@ -13,23 +14,28 @@ htmx.on('htmx:wsAfterMessage', () => {
   if (!lost || lost.isConnected) return
   if (document.activeElement && document.activeElement !== document.body) return
 
+  const href = lost.getAttribute('href')
   for (let el: Element | null = lost; el; el = el.parentElement) {
     if (!el.id) continue
     const replacement = document.getElementById(el.id)
     if (!replacement) continue
-    if (el === lost) {
-      replacement.focus()
+    const match =
+      el === lost
+        ? replacement
+        : [href ? `[href="${CSS.escape(href)}"]` : '', 'button, input', 'a[href]']
+            .filter(Boolean)
+            .flatMap(selector => Array.from(replacement.querySelectorAll(selector)))
+            .find(isFocusable)
+    if (match && isFocusable(match)) {
+      match.focus()
       return
     }
-    const href = lost.getAttribute('href')
-    const sameLink = href
-      ? replacement.querySelector<HTMLElement>(`[href="${CSS.escape(href)}"]`)
-      : null
-    const match =
-      sameLink ??
-      replacement.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled])') ??
-      replacement.querySelector<HTMLElement>('a[href]')
-    match?.focus()
-    return
+  }
+
+  if (lost.closest('#online-player-list')) {
+    const fallback = ['[data-online-search]', '[data-tabs-select="tab-online-player-list"]']
+      .map(selector => document.querySelector(selector))
+      .find(isFocusable)
+    fallback?.focus()
   }
 })
