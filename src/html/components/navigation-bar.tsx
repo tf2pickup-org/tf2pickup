@@ -64,39 +64,6 @@ export function NavigationBar(props: { wide?: boolean; queueOnlineCount?: JSX.El
           />
         </a>
 
-        <div
-          id="nav-menu"
-          class={[
-            'hidden flex-row items-center gap-5 font-medium max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0',
-            queueHeader ? 'max-lg:top-14' : 'max-lg:top-16',
-            'max-lg:z-40 max-lg:flex-col max-lg:items-stretch max-lg:overflow-y-auto max-lg:bg-zinc-950 max-lg:py-4 lg:ml-auto lg:flex',
-          ]}
-        >
-          {queueHeader && (
-            <div class="px-4 pb-3 lg:hidden">
-              {user ? (
-                <a
-                  href={`/players/${user.player.steamId}`}
-                  class="flex min-h-11 items-center gap-3"
-                  preload="mousedown"
-                >
-                  <img
-                    src={playerAvatarUrl(user.player.avatar, 'medium')}
-                    class="size-9 rounded"
-                    alt=""
-                  />
-                  <span class="truncate font-bold" safe>
-                    {user.player.name}
-                  </span>
-                </a>
-              ) : (
-                <SteamButton showMobileLabel />
-              )}
-            </div>
-          )}
-          <Menu wide={props.wide === true} />
-        </div>
-
         {queueHeader && (
           <div class="ml-auto flex items-center lg:hidden">
             <button
@@ -130,6 +97,40 @@ export function NavigationBar(props: { wide?: boolean; queueOnlineCount?: JSX.El
             {menuToggle}
           </div>
         )}
+
+        <div
+          id="nav-menu"
+          class={[
+            'hidden flex-row items-center gap-5 font-medium max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0',
+            queueHeader ? 'max-lg:top-14' : 'max-lg:top-16',
+            'max-lg:z-40 max-lg:flex-col max-lg:items-stretch max-lg:overflow-y-auto max-lg:bg-zinc-950 max-lg:py-4 lg:ml-auto lg:flex',
+          ]}
+        >
+          {queueHeader && (
+            <div class="px-4 pb-3 lg:hidden">
+              {user ? (
+                <a
+                  href={`/players/${user.player.steamId}`}
+                  class="flex min-h-11 items-center gap-3"
+                  preload="mousedown"
+                >
+                  <img
+                    src={playerAvatarUrl(user.player.avatar, 'medium')}
+                    class="size-9 rounded"
+                    alt=""
+                  />
+                  <span class="truncate font-bold" safe>
+                    {user.player.name}
+                  </span>
+                </a>
+              ) : (
+                <SteamButton showMobileLabel />
+              )}
+            </div>
+          )}
+          <Menu wide={props.wide === true} />
+        </div>
+
         <div class={[props.wide ? 'ml-auto' : 'ml-auto lg:ml-3', queueHeader && 'max-lg:hidden']}>
           {user ? (
             <>

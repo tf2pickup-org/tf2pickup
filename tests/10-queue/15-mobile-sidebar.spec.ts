@@ -47,6 +47,25 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
         messageList.getByText(`${historyLength}: ${history}`, { exact: true }),
       ).toBeInViewport()
 
+      await page.locator('.queue-alerts').evaluate(alerts => {
+        const banner = document.createElement('div')
+        banner.style.height = '200vh'
+        alerts.prepend(banner)
+      })
+      const closeButton = sidebar.getByRole('button', { name: 'Close sheet' })
+      await expect(async () => {
+        const viewportHeight = page.viewportSize()!.height
+        for (const element of [closeButton, input]) {
+          const box = (await element.boundingBox())!
+          expect(box.y).toBeGreaterThanOrEqual(0)
+          expect(box.y + box.height).toBeLessThanOrEqual(viewportHeight)
+        }
+        expect((await sidebar.boundingBox())!.height).toBeGreaterThanOrEqual(viewportHeight * 0.4)
+      }).toPass()
+
+      await input.focus()
+      await expect(sidebar).toHaveAttribute('data-expanded')
+
       const message = `Mobile chat ${randomUUID()}`
       await input.fill(message)
       await expect(input).toBeFocused()

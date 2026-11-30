@@ -10,7 +10,6 @@ const mentionSoundId = 'sound-mention'
 const channel = 'BroadcastChannel' in globalThis ? new BroadcastChannel('tf2pickup-mention') : null
 
 const mobile = matchMedia('(width < 1024px)')
-const messageSelector = '.chat-message[data-chat-live]'
 const chatStates = new WeakMap<HTMLElement, { isAtBottom(): boolean; renderUnread(): void }>()
 let hasMention = false
 
@@ -117,29 +116,31 @@ onLoadWithAttr('data-queue-chat', chat => {
   const messageList = () => chat.querySelector<HTMLElement>('#chat-message-list')
   if (!sheet || !count || !pill || !opener || !badge) return
 
-  let unread = 0
+  const unread = new Set<string>()
+  const messageIds = () => Array.from(chat.querySelectorAll('.chat-message'), message => message.id)
+  const seen = new Set(messageIds())
   const isAtBottom = () => (messageList()?.scrollTop ?? 0) >= -8
 
   const renderUnread = () => {
     const visible = isChatVisible()
-    count.hidden = unread === 0
-    count.textContent = String(unread)
-    pill.hidden = unread === 0 || !visible || isAtBottom()
-    pill.textContent = `${unread} new ${unread === 1 ? 'message' : 'messages'} ↓`
+    count.hidden = unread.size === 0
+    count.textContent = String(unread.size)
+    pill.hidden = unread.size === 0 || !visible || isAtBottom()
+    pill.textContent = `${unread.size} new ${unread.size === 1 ? 'message' : 'messages'} ↓`
 
-    badge.hidden = unread === 0 && !hasMention
+    badge.hidden = unread.size === 0 && !hasMention
     badge.toggleAttribute('data-mention', hasMention)
     badge.textContent = hasMention ? '@' : ''
     opener.ariaLabel = hasMention
       ? 'Open chat, new mention'
-      : unread
+      : unread.size
         ? 'Open chat, unread messages'
         : 'Open chat'
   }
 
   function readIfAtBottom() {
     if (isUserReadingChat()) {
-      unread = 0
+      unread.clear()
       maybeClear()
     }
     renderUnread()
@@ -161,18 +162,9 @@ onLoadWithAttr('data-queue-chat', chat => {
 
   const viewer = sheet.dataset['viewer']
   const observer = new MutationObserver(records => {
-    let messages = 0
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (!(node instanceof HTMLElement)) continue
-        const live = node.matches(messageSelector)
-          ? [node]
-          : node.querySelectorAll<HTMLElement>(messageSelector)
-        for (const message of live) {
-          message.removeAttribute('data-chat-live')
-          messages++
-        }
-        if (viewer) {
+        if (viewer && node instanceof HTMLElement) {
           node.querySelectorAll(`a.mention[href="/players/${viewer}"]`).forEach(mention => {
             mention.classList.add('mention-me')
           })
@@ -180,11 +172,21 @@ onLoadWithAttr('data-queue-chat', chat => {
       }
     }
 
-    if (messages && mobile.matches) {
+    const ids = messageIds()
+    const newest = ids.findIndex(id => seen.has(id))
+    const added = newest === -1 ? ids : ids.slice(0, newest)
+    ids.forEach(id => seen.add(id))
+    const present = new Set(ids)
+    const before = unread.size
+    unread.forEach(id => {
+      if (!present.has(id)) unread.delete(id)
+    })
+
+    if (added.length && mobile.matches) {
       if (isUserReadingChat()) jumpToNewest()
-      else unread += messages
-      renderUnread()
+      else added.forEach(id => unread.add(id))
     }
+    if (added.length || unread.size !== before) renderUnread()
   })
   if (viewer) {
     chat.querySelectorAll(`a.mention[href="/players/${viewer}"]`).forEach(mention => {

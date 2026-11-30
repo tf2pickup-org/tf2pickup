@@ -28,6 +28,7 @@ const db = vi.hoisted(() => ({
     locked: boolean
   }[],
   mapOptions: [] as { queue: unknown; name: string }[],
+  onlinePlayers: [] as { steamId: string }[],
   state: 'waiting',
 }))
 
@@ -79,7 +80,7 @@ vi.mock('../../database/collections', () => {
     }),
     findOne: (filter: Record<string, unknown>) =>
       Promise.resolve(docs().find(doc => matches(doc, filter)) ?? null),
-    countDocuments: (filter: Record<string, unknown>) =>
+    countDocuments: (filter: Record<string, unknown> = {}) =>
       Promise.resolve(docs().filter(doc => matches(doc, filter)).length),
   })
   return {
@@ -89,6 +90,7 @@ vi.mock('../../database/collections', () => {
       queueSlots: collection(() => db.slots),
       players: collection(() => db.players),
       queueMapOptions: collection(() => db.mapOptions),
+      onlinePlayers: collection(() => db.onlinePlayers),
     },
   }
 })
@@ -109,11 +111,6 @@ vi.mock('../auto/views/html/map-vote', () => ({
 }))
 vi.mock('../views/html/online-player-list', () => ({
   OnlinePlayerList: () => tag('online-player-list')(),
-}))
-vi.mock('../views/html/online-player-count', () => ({
-  OnlinePlayerCount: Object.assign(() => tag('online-player-count')(), {
-    updates: () => tag('online-player-count')(),
-  }),
 }))
 vi.mock('../views/html/stream-list', () => ({ StreamList: () => tag('stream-list')() }))
 vi.mock('../views/html/substitution-requests', () => ({
@@ -187,6 +184,7 @@ beforeEach(() => {
     { id: 'soldier-0', queue: ultiduo._id, player: null },
   ]
   db.players = [{ steamId: alice }, { steamId: bob }]
+  db.onlinePlayers = [{ steamId: alice }, { steamId: bob }]
   db.mapOptions = [
     { queue: sixes._id, name: 'cp_badlands' },
     { queue: sixes._id, name: 'cp_process' },
@@ -256,9 +254,13 @@ describe('queuePage.updateAll', () => {
 
     await queuePage.updateAll(gateway, { onlinePlayers: true })
 
-    expect(await received(onSixes)).toEqual(['online-player-count', 'online-player-list'])
-    expect(await received(onUltiduo)).toEqual(['online-player-count', 'online-player-list'])
+    const ids = ['online-player-count', 'queue-header-online-count', 'online-player-list']
+    expect(await received(onSixes)).toEqual(ids)
+    expect(await received(onUltiduo)).toEqual(ids)
     expect(await received(onGame)).toEqual([])
+    const html = String(vi.mocked(onSixes.send).mock.calls[0]?.[0])
+    expect(html).toMatch(/<span id="online-player-count"[^>]*>\s*Online \(2\)\s*<\/span>/)
+    expect(html).toContain('<span id="queue-header-online-count">2</span>')
   })
 
   it('sends the chat to signed-in players only', async () => {
@@ -298,6 +300,7 @@ describe('queuePage.render', () => {
       'is-in-queue',
       'substitution-requests',
       'online-player-count',
+      'queue-header-online-count',
       'online-player-list',
       'stream-list',
       'chat-messages',

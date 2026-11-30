@@ -1,28 +1,21 @@
 import { collections } from '../../../database/collections'
 
-export async function OnlinePlayerCount(props: { header?: boolean } = {}) {
-  const count = await collections.onlinePlayers.countDocuments()
-  return props.header ? headerCount(count) : tabCount(count)
+export function OnlinePlayerCount(props: { count: number; header?: boolean }) {
+  return props.header ? (
+    <span id="queue-header-online-count">{props.count}</span>
+  ) : (
+    <span id="online-player-count" class="whitespace-nowrap">
+      Online ({props.count})
+    </span>
+  )
 }
 
 OnlinePlayerCount.updates = async function () {
   const count = await collections.onlinePlayers.countDocuments()
   return (
     <>
-      {tabCount(count)}
-      {headerCount(count)}
+      <OnlinePlayerCount count={count} />
+      <OnlinePlayerCount count={count} header />
     </>
-  )
-}
-
-function headerCount(count: number) {
-  return <span id="queue-header-online-count">{count}</span>
-}
-
-function tabCount(count: number) {
-  return (
-    <span id="online-player-count" class="whitespace-nowrap">
-      Online ({count})
-    </span>
   )
 }

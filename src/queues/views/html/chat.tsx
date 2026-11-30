@@ -175,7 +175,7 @@ ChatMessages.append = function (props: { message: WithId<ChatMessageModel> }) {
   return (
     <div id="chat-message-list" hx-swap-oob="afterbegin">
       <ChatDay at={props.message.at}>
-        <ChatMessage message={props.message} live />
+        <ChatMessage message={props.message} />
       </ChatDay>
     </div>
   )
@@ -244,17 +244,12 @@ export function ChatPrompt(props: { mutedUntil?: Date | undefined }) {
   )
 }
 
-async function ChatMessage(props: { message: WithId<ChatMessageModel>; live?: boolean }) {
+async function ChatMessage(props: { message: WithId<ChatMessageModel> }) {
   const safeAt = format(props.message.at, 'HH:mm')
   const safeBody = props.message.body
   const messageId = props.message._id.toString()
   return (
-    <p
-      class="chat-message"
-      id={`msg-${messageId}`}
-      data-at={props.message.at.getTime()}
-      data-chat-live={props.live ? '' : undefined}
-    >
+    <p class="chat-message" id={`msg-${messageId}`} data-at={props.message.at.getTime()}>
       <span class="message-text">
         <span class="message-meta">
           <span class="at">{safeAt}</span> <ChatMessageAuthor author={props.message.author} />

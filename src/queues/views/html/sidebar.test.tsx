@@ -9,7 +9,7 @@ import { Sidebar } from './sidebar'
 
 describe('Sidebar', () => {
   it('starts with a link that lets keyboard users skip the chat and the player list', async () => {
-    const root = parse(await Sidebar({}))
+    const root = parse(await Sidebar({ onlineCount: 0 }))
     const first = root.querySelector('a, button')!
     expect(first.getAttribute('href')).toBe('#queue-toolbar')
   })

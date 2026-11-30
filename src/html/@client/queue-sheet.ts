@@ -13,6 +13,7 @@ let opener: HTMLButtonElement | undefined
 type CloseWatcher = EventTarget & { destroy(): void }
 const CloseWatcher = (window as Window & { CloseWatcher?: new () => CloseWatcher }).CloseWatcher
 let closeWatcher: CloseWatcher | undefined
+let layoutObserver: ResizeObserver | undefined
 
 function updateViewport(sheet: HTMLElement) {
   const viewport = window.visualViewport
@@ -24,7 +25,7 @@ function updateViewport(sheet: HTMLElement) {
 
 function updateToolbar(sheet: HTMLElement) {
   const bottom = document.getElementById('queue-toolbar')?.getBoundingClientRect().bottom ?? 0
-  sheet.style.setProperty('--queue-sheet-top', `${Math.max(window.innerHeight * 0.34, bottom)}px`)
+  sheet.style.setProperty('--queue-sheet-top', `${Math.min(bottom, window.innerHeight * 0.6)}px`)
 }
 
 function filterPlayers(sheet: HTMLElement) {
@@ -66,6 +67,8 @@ function updateComposer(sheet: HTMLElement) {
 function closeSheet(sheet: HTMLElement, restoreFocus = true) {
   closeWatcher?.destroy()
   closeWatcher = undefined
+  layoutObserver?.disconnect()
+  layoutObserver = undefined
   sheet.removeAttribute('data-open')
   sheet.removeAttribute('data-expanded')
   sheet.removeAttribute('role')
@@ -89,6 +92,12 @@ function openSheet(sheet: HTMLElement, button: HTMLButtonElement) {
   opener = button
   updateToolbar(sheet)
   updateViewport(sheet)
+  layoutObserver = new ResizeObserver(() => {
+    updateToolbar(sheet)
+  })
+  for (const region of document.querySelectorAll('.queue-alerts, #queue-toolbar')) {
+    layoutObserver.observe(region)
+  }
   sheet.setAttribute('data-open', '')
   sheet.setAttribute('role', 'dialog')
   sheet.setAttribute('aria-label', 'Chat and online players')
@@ -250,7 +259,9 @@ mobile.addEventListener('change', () => {
 
 function syncViewport() {
   const sheet = document.querySelector<HTMLElement>(`${sheetSelector}[data-open]`)
-  if (sheet) updateViewport(sheet)
+  if (!sheet) return
+  updateToolbar(sheet)
+  updateViewport(sheet)
 }
 
 window.visualViewport?.addEventListener('resize', syncViewport)

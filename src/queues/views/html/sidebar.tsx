@@ -4,7 +4,7 @@ import { Chat } from './chat'
 import { OnlinePlayerCount } from './online-player-count'
 import { OnlinePlayerList } from './online-player-list'
 
-export function Sidebar(props: { user?: User | undefined }) {
+export function Sidebar(props: { user?: User | undefined; onlineCount: number }) {
   return (
     <>
       <div class="queue-sheet-scrim" data-queue-sheet-scrim aria-hidden="true"></div>
@@ -35,7 +35,7 @@ export function Sidebar(props: { user?: User | undefined }) {
 
             <button class="tab-link" data-tabs-select="tab-online-player-list">
               <IconUserCircle size={18} />
-              <OnlinePlayerCount />
+              <OnlinePlayerCount count={props.onlineCount} />
             </button>
           </div>
           <button

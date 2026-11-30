@@ -19,6 +19,7 @@ import { Sidebar } from './sidebar'
 import { OnlinePlayerCount } from './online-player-count'
 import { requestContext } from '@fastify/request-context'
 import { Announcements } from './announcements'
+import { collections } from '../../../database/collections'
 
 export async function QueuePage(props: {
   queue: QueueModel
@@ -29,6 +30,7 @@ export async function QueuePage(props: {
   const { current, required } = await playerCounts(queue)
   const user = requestContext.get('user')
   const isDefault = (await queues.getDefault())._id.equals(queue._id)
+  const onlineCount = await collections.onlinePlayers.countDocuments()
 
   return (
     <Layout
@@ -40,7 +42,7 @@ export async function QueuePage(props: {
       {props.atRoot && (
         <script>{`history.replaceState(null, '', '${queues.queuePageUrl(queue.slug)}')`}</script>
       )}
-      <NavigationBar wide queueOnlineCount={<OnlinePlayerCount header />} />
+      <NavigationBar wide queueOnlineCount={<OnlinePlayerCount count={onlineCount} header />} />
       <Page>
         <div class="queue-page">
           <div class="queue-alerts">
@@ -52,7 +54,7 @@ export async function QueuePage(props: {
             <Announcements />
           </div>
           <div class="queue-page-layout">
-            <Sidebar user={user} />
+            <Sidebar user={user} onlineCount={onlineCount} />
             <QueueContent queue={queue} />
           </div>
         </div>
