@@ -136,10 +136,8 @@ export default fp(
 
     events.on(
       'chat:messageSent',
-      safe(async ({ message, previousMessage }) => {
-        await queuePage.updateAll(app.gateway, {
-          chat: { append: message, previousMessageAt: previousMessage?.at },
-        })
+      safe(async ({ message }) => {
+        await queuePage.updateAll(app.gateway, { chat: { append: message } })
       }),
     )
 

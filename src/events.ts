@@ -29,7 +29,6 @@ export interface Events {
 
   'chat:messageSent': {
     message: WithId<ChatMessageModel>
-    previousMessage?: WithId<ChatMessageModel> | undefined
   }
 
   'configuration:updated': {

@@ -83,10 +83,6 @@ function chatDayId(date: Date) {
   return `chat-day-${format(date, 'yyyy-MM-dd')}`
 }
 
-function chatDayMessages(date: Date) {
-  return `#${chatDayId(date)} .chat-day-messages`
-}
-
 function ChatDay(props: Html.PropsWithChildren<{ at: Date }>) {
   return (
     <div class="chat-day" id={chatDayId(props.at)}>
@@ -109,10 +105,7 @@ function groupByDay(messages: WithId<ChatMessageModel>[]) {
   return days
 }
 
-export function ChatMessageList(props: {
-  messages: WithId<ChatMessageModel>[]
-  before?: Date | undefined
-}) {
+export function ChatMessageList(props: { messages: WithId<ChatMessageModel>[] }) {
   let trigger = <></>
   if (props.messages.length > 0) {
     trigger = (
@@ -128,15 +121,13 @@ export function ChatMessageList(props: {
 
   return (
     <>
-      {groupByDay(props.messages).map(day => {
-        const at = day[0]!.at
-        const messages = day.map(message => <ChatMessage message={message} />)
-        return props.before && isSameDay(at, props.before) ? (
-          <div hx-swap-oob={`beforeend:${chatDayMessages(at)}`}>{messages}</div>
-        ) : (
-          <ChatDay at={at}>{messages}</ChatDay>
-        )
-      })}
+      {groupByDay(props.messages).map(day => (
+        <ChatDay at={day[0]!.at}>
+          {day.map(message => (
+            <ChatMessage message={message} />
+          ))}
+        </ChatDay>
+      ))}
       {trigger}
     </>
   )
@@ -146,20 +137,9 @@ ChatMessages.remove = function (messageId: string) {
   return <p id={`msg-${messageId}`} hx-swap-oob="delete"></p>
 }
 
-ChatMessages.append = function (props: {
-  message: WithId<ChatMessageModel>
-  previousMessageAt?: Date | undefined
-}) {
-  if (props.previousMessageAt && isSameDay(props.message.at, props.previousMessageAt)) {
-    return (
-      <div
-        hx-swap-oob={`afterbegin:#${chatDayId(props.message.at)}:first-child .chat-day-messages`}
-      >
-        <ChatMessage message={props.message} />
-      </div>
-    )
-  }
-
+// The client folds the group into the one already shown for that day (see @client/chat-days.ts),
+// so the message lands whatever order messages are delivered in.
+ChatMessages.append = function (props: { message: WithId<ChatMessageModel> }) {
   return (
     <div id="chat-message-list" hx-swap-oob="afterbegin">
       <ChatDay at={props.message.at}>
@@ -215,7 +195,7 @@ async function ChatMessage(props: { message: WithId<ChatMessageModel> }) {
   const safeBody = props.message.body
   const messageId = props.message._id.toString()
   return (
-    <p class="chat-message" id={`msg-${messageId}`}>
+    <p class="chat-message" id={`msg-${messageId}`} data-at={props.message.at.getTime()}>
       <span class="message-text">
         <span class="at">{safeAt}</span> <ChatMessageAuthor author={props.message.author} />:{' '}
         <span class="body">{safeBody}</span>

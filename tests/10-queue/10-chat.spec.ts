@@ -333,3 +333,100 @@ test('links inside chat messages are clickable @6v6 @9v9', async ({ users }) => 
     await expect(link).toHaveAttribute('rel', 'noreferrer noopener')
   }
 })
+
+test('live messages land in their day group whatever order they arrive in @6v6 @9v9', async ({
+  users,
+}) => {
+  const page = await users.getNext().page()
+  // the websocket catch-up replaces the whole message list, so inject fragments only after it
+  await page.addInitScript(() => {
+    document.addEventListener('htmx:wsAfterMessage', event => {
+      const { message } = (event as CustomEvent<{ message: string }>).detail
+      if (message.includes('class="message-list" id="chat-message-list"')) {
+        document.documentElement.dataset['chatCaughtUp'] = ''
+      }
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Chat' }).click()
+  await expect(page.locator('html[data-chat-caught-up]')).toHaveCount(1)
+
+  // the second message after midnight arrives first, then the first one, then a late one
+  // from the day before, then the first one again, then a third one; ids are minted out of send
+  // order (as after an instance merge), so only the send time orders the messages
+  for (const [day, label, at, id, body] of [
+    ['2099-01-02', 'Today', '4070995260000', 'f00000000000000000000001', 'second after midnight'],
+    ['2099-01-02', 'Today', '4070995200000', 'f00000000000000000000002', 'first after midnight'],
+    ['2099-01-01', 'Today', '4070995140000', 'f00000000000000000000000', 'last before midnight'],
+    [
+      '2099-01-01',
+      'Yesterday',
+      '4070995130000',
+      'f00000000000000000000005',
+      'late before midnight',
+    ],
+    ['2099-01-02', 'Today', '4070995200000', 'f00000000000000000000002', 'first after midnight'],
+    ['2099-01-02', 'Today', '4070995320000', 'f00000000000000000000003', 'third after midnight'],
+  ] as const) {
+    await page.evaluate(
+      ([day, label, at, id, body]) => {
+        window.htmx.swap(
+          '#chat-message-list',
+          `<div id="chat-message-list" hx-swap-oob="afterbegin">
+            <div class="chat-day" id="chat-day-${day}">
+              <div class="chat-date-separator"><span>${label}</span></div>
+              <div class="chat-day-messages"><p class="chat-message" id="msg-${id}" data-at="${at}">${body}</p></div>
+            </div>
+          </div>`,
+          { swapStyle: 'none', swapDelay: 0, settleDelay: 0 },
+        )
+      },
+      [day, label, at, id, body],
+    )
+    await expect(page.locator(`#chat-message-list #msg-${id}`)).toHaveCount(1)
+    await expect(page.locator(`#chat-day-${day} #msg-${id}`)).toHaveText(body)
+  }
+  await expect(page.locator('#chat-day-2099-01-02 .chat-message')).toHaveText([
+    'third after midnight',
+    'second after midnight',
+    'first after midnight',
+  ])
+
+  // a history page overlapping the live rows replaces the loader at the bottom of the list
+  await page.evaluate(() => {
+    const loader = document.createElement('div')
+    loader.id = 'chat-history-stub'
+    document.querySelector('#chat-message-list')!.append(loader)
+    window.htmx.swap(
+      '#chat-history-stub',
+      `<div class="chat-day" id="chat-day-2099-01-02">
+        <div class="chat-date-separator"><span>Today</span></div>
+        <div class="chat-day-messages">
+          <p class="chat-message" id="msg-f00000000000000000000001" data-at="4070995260000">second after midnight</p>
+          <p class="chat-message" id="msg-f00000000000000000000004" data-at="4070995230000">between after midnight</p>
+          <p class="chat-message" id="msg-f00000000000000000000002" data-at="4070995200000">first after midnight</p>
+        </div>
+      </div>`,
+      { swapStyle: 'outerHTML', swapDelay: 0, settleDelay: 0 },
+    )
+  })
+
+  const list = page.locator('#chat-message-list')
+  const days = list.locator('.chat-day[id^="chat-day-2099-"]')
+  await expect(days).toHaveCount(2)
+  expect(await days.evaluateAll(elements => elements.map(element => element.id))).toEqual([
+    'chat-day-2099-01-02',
+    'chat-day-2099-01-01',
+  ])
+  await expect(list.locator('#chat-day-2099-01-02 .chat-message')).toHaveText([
+    'third after midnight',
+    'second after midnight',
+    'between after midnight',
+    'first after midnight',
+  ])
+  await expect(list.locator('#chat-day-2099-01-01 .chat-message')).toHaveText([
+    'last before midnight',
+    'late before midnight',
+  ])
+  await expect(list.locator('#chat-day-2099-01-01 .chat-date-separator')).toHaveText('Yesterday')
+})

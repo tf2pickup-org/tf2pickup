@@ -53,43 +53,26 @@ describe('ChatMessageList', () => {
     expect(players.bySteamId).not.toHaveBeenCalled()
   })
 
-  it('appends older messages from the day that is already loaded to its group', async () => {
-    const root = parse(
-      await ChatMessageList({
-        messages: [message(today), message(yesterday)],
-        before: new Date(2026, 10, 12, 8, 0),
-      }),
-    )
-    const continued = root.querySelector('[hx-swap-oob]')!
-    expect(continued.getAttribute('hx-swap-oob')).toBe(
-      'beforeend:#chat-day-2026-11-12 .chat-day-messages',
-    )
-    expect(continued.querySelector('.chat-date-separator')).toBeNull()
-    expect(continued.querySelectorAll('.chat-message').length).toBe(1)
-    expect(root.querySelectorAll('.chat-day .chat-date-separator').map(s => s.text)).toEqual([
-      'Yesterday',
+  it('renders older history for a day already shown as a day group of its own', async () => {
+    const root = parse(await ChatMessageList({ messages: [message(today), message(yesterday)] }))
+    expect(root.querySelector('[hx-swap-oob]')).toBeNull()
+    expect(root.querySelectorAll('.chat-day').map(day => day.id)).toEqual([
+      'chat-day-2026-11-12',
+      'chat-day-2026-11-11',
     ])
+  })
+
+  it('stamps every message with the time it was sent', async () => {
+    const root = parse(await ChatMessageList({ messages: [message(today)] }))
+    expect(root.querySelector('.chat-message')?.getAttribute('data-at')).toBe(
+      String(today.getTime()),
+    )
   })
 })
 
 describe('ChatMessages.append', () => {
-  it('adds a message from the same day to that day group', async () => {
-    const root = parse(
-      await ChatMessages.append({
-        message: message(today),
-        previousMessageAt: new Date(2026, 10, 12, 8, 0),
-      }),
-    )
-    expect(root.querySelector('[hx-swap-oob]')?.getAttribute('hx-swap-oob')).toBe(
-      'afterbegin:#chat-day-2026-11-12:first-child .chat-day-messages',
-    )
-    expect(root.querySelector('.chat-date-separator')).toBeNull()
-  })
-
-  it('starts a new day group when the day changes', async () => {
-    const root = parse(
-      await ChatMessages.append({ message: message(today), previousMessageAt: yesterday }),
-    )
+  it('delivers the message in a day group of its own', async () => {
+    const root = parse(await ChatMessages.append({ message: message(today) }))
     expect(
       root.querySelectorAll('[hx-swap-oob]').map(el => [el.id, el.getAttribute('hx-swap-oob')]),
     ).toEqual([['chat-message-list', 'afterbegin']])
