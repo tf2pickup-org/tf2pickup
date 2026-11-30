@@ -171,6 +171,10 @@
             color: var(--color-alert);
           }
 
+          .delete-label {
+            @apply sr-only;
+          }
+
           svg {
             width: 14px;
             height: 14px;

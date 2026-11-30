@@ -35,6 +35,7 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
         .evaluate(toolbar => toolbar.getBoundingClientRect().bottom)
       const sheetTop = await sidebar.evaluate(sheet => sheet.getBoundingClientRect().top)
       expect(sheetTop).toBeGreaterThanOrEqual(toolbarBottom)
+      expect(sheetTop).toBeLessThan(page.viewportSize()!.height * 0.6)
 
       const messageList = page.locator('#chat-message-list')
       const input = page.getByPlaceholder('Write a message…')
@@ -52,19 +53,24 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
         banner.style.height = '200vh'
         alerts.prepend(banner)
       })
+      const viewportHeight = page.viewportSize()!.height
+      const sheetHeight = async () => (await sidebar.boundingBox())!.height
       const closeButton = sidebar.getByRole('button', { name: 'Close sheet' })
       await expect(async () => {
-        const viewportHeight = page.viewportSize()!.height
+        expect(Math.abs((await sheetHeight()) - viewportHeight * 0.4)).toBeLessThan(2)
         for (const element of [closeButton, input]) {
           const box = (await element.boundingBox())!
           expect(box.y).toBeGreaterThanOrEqual(0)
           expect(box.y + box.height).toBeLessThanOrEqual(viewportHeight)
         }
-        expect((await sidebar.boundingBox())!.height).toBeGreaterThanOrEqual(viewportHeight * 0.4)
       }).toPass()
+      const collapsedHeight = await sheetHeight()
 
       await input.focus()
       await expect(sidebar).toHaveAttribute('data-expanded')
+      await expect
+        .poll(sheetHeight)
+        .toBeGreaterThanOrEqual(Math.max(collapsedHeight + 1, viewportHeight - 8 - 1))
 
       const message = `Mobile chat ${randomUUID()}`
       await input.fill(message)

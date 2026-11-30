@@ -267,6 +267,12 @@ function syncViewport() {
 window.visualViewport?.addEventListener('resize', syncViewport)
 window.visualViewport?.addEventListener('scroll', syncViewport)
 
+htmx.onLoad(element => {
+  if (!(element instanceof HTMLElement)) return
+  const toolbar = element.id === 'queue-toolbar' ? element : element.querySelector('#queue-toolbar')
+  if (toolbar) layoutObserver?.observe(toolbar)
+})
+
 htmx.on('htmx:beforeCleanupElement', event => {
   const target = event.target
   if (target instanceof HTMLElement && target.matches(`${sheetSelector}[data-open]`)) {

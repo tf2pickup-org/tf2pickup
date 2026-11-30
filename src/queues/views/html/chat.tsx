@@ -266,7 +266,7 @@ async function ChatMessage(props: { message: WithId<ChatMessageModel> }) {
         title="Delete message"
       >
         <IconX />
-        <span class="delete-label sr-only">Delete message</span>
+        <span class="delete-label">Delete message</span>
       </button>
     </p>
   )
