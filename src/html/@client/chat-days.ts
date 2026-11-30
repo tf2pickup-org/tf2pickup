@@ -8,6 +8,9 @@ htmx.onLoad(day => {
   const list = day.parentElement!
   const existing = [...list.children].find(other => other !== day && other.id === day.id)
   if (existing) {
+    existing
+      .querySelector('.chat-date-separator')!
+      .replaceWith(day.querySelector('.chat-date-separator')!)
     const messages = existing.querySelector('.chat-day-messages')!
     day.querySelectorAll<HTMLElement>('.chat-message').forEach(message => {
       if ([...messages.children].some(other => other.id === message.id)) return
