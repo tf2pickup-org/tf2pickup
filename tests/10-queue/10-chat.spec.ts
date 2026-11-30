@@ -357,7 +357,7 @@ test('live messages land in their day group whatever order they arrive in @6v6 @
     ],
     ['2099-01-02', 'Today', '4070995200000', 'f00000000000000000000002', 'first after midnight'],
     ['2099-01-02', 'Today', '4070995320000', 'f00000000000000000000003', 'third after midnight'],
-  ]) {
+  ] as const) {
     await page.evaluate(
       ([day, label, at, id, body]) => {
         window.htmx.swap(
@@ -373,7 +373,14 @@ test('live messages land in their day group whatever order they arrive in @6v6 @
       },
       [day, label, at, id, body],
     )
+    await expect(page.locator(`#chat-message-list #msg-${id}`)).toHaveCount(1)
+    await expect(page.locator(`#chat-day-${day} #msg-${id}`)).toHaveText(body)
   }
+  await expect(page.locator('#chat-day-2099-01-02 .chat-message')).toHaveText([
+    'third after midnight',
+    'second after midnight',
+    'first after midnight',
+  ])
 
   // a history page overlapping the live rows replaces the loader at the bottom of the list
   await page.evaluate(() => {
