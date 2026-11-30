@@ -182,7 +182,9 @@ onLoadWithAttr('data-queue-sheet', sheet => {
   if (!mobile.matches) {
     // Wait for tabs.ts to reveal #tab-chat; focusing a display:none input is a no-op.
     queueMicrotask(() => {
-      sheet.querySelector<HTMLInputElement>('[data-chat-composer-input]')?.focus()
+      sheet
+        .querySelector<HTMLInputElement>('[data-chat-composer-input]')
+        ?.focus({ preventScroll: true })
     })
   }
 
