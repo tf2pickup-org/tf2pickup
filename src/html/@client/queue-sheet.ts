@@ -145,6 +145,10 @@ function enableGestures(sheet: HTMLElement) {
     clearTimeout(press)
     pressStart = undefined
   }
+  function abortPress() {
+    cancelPress()
+    suppressClick = false
+  }
   adminChat.addEventListener('pointerdown', (event: PointerEvent) => {
     suppressClick = false
     if (event.pointerType !== 'touch' || !(event.target instanceof Element)) return
@@ -163,16 +167,17 @@ function enableGestures(sheet: HTMLElement) {
       pressStart &&
       Math.hypot(event.clientX - pressStart.clientX, event.clientY - pressStart.clientY) > 10
     ) {
-      cancelPress()
+      abortPress()
     }
   })
   adminChat.addEventListener('pointerup', cancelPress)
-  adminChat.addEventListener('pointercancel', cancelPress)
+  adminChat.addEventListener('pointercancel', abortPress)
   adminChat.addEventListener(
     'click',
     event => {
       if (!suppressClick) return
       suppressClick = false
+      if (!(event instanceof PointerEvent) || event.pointerType !== 'touch') return
       event.preventDefault()
       event.stopPropagation()
     },
