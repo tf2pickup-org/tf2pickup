@@ -191,11 +191,6 @@ onLoadWithAttr('data-queue-sheet', sheet => {
       sheet.setAttribute('data-expanded', '')
     }
   })
-  sheet.addEventListener('focusout', event => {
-    if (event.target instanceof Element && event.target.matches(searchSelector)) {
-      filterPlayers(sheet)
-    }
-  })
   sheet.addEventListener('input', event => {
     if (event.target instanceof Element && event.target.matches(searchSelector)) {
       filterPlayers(sheet)
