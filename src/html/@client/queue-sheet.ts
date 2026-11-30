@@ -2,8 +2,8 @@ import { secondsToMilliseconds } from 'date-fns'
 import htmx from './htmx'
 import { isFocusable } from './is-focusable'
 import { onLoadWithAttr } from './on-load-with-attr'
+import { mobile } from './mobile'
 
-const mobile = matchMedia('(width < 64rem)')
 const openerSelector = '[data-queue-sheet-open]'
 const sheetSelector = '#queue-sheet'
 const closeSelector = '[data-queue-sheet-close]'

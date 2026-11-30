@@ -209,7 +209,6 @@
 
         &:has(.mention-me) {
           background: color-mix(in srgb, var(--color-crimson-700) 14%, transparent);
-          border-inline-start: 3px solid var(--color-crimson-700);
         }
 
         .message-meta {

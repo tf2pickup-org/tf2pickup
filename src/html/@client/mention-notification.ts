@@ -1,5 +1,6 @@
 import { playSound, stopSound } from './play-sound'
 import { onLoadWithAttr } from './on-load-with-attr'
+import { mobile } from './mobile'
 
 const mentionPrefix = '★ '
 const mentionSoundId = 'sound-mention'
@@ -9,7 +10,6 @@ const mentionSoundId = 'sound-mention'
 // clip is ~6s, where the rest are ~1.5s.
 const channel = 'BroadcastChannel' in globalThis ? new BroadcastChannel('tf2pickup-mention') : null
 
-const mobile = matchMedia('(width < 64rem)')
 const chatStates = new WeakMap<HTMLElement, { isAtBottom(): boolean; clearUnread(): void }>()
 let hasMention = false
 
@@ -154,8 +154,9 @@ onLoadWithAttr('data-queue-chat', chat => {
     if (isUserReadingChat()) {
       clearUnread()
       maybeClear()
+    } else {
+      renderUnread()
     }
-    renderUnread()
   }
 
   function jumpToNewest() {
