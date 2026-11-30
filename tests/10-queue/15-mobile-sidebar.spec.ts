@@ -24,6 +24,9 @@ for (const device of ['iPhone SE', 'iPhone 15'] as const) {
 
       const page = await context.newPage()
       await page.goto('/')
+      // headless Chromium denies notifications; the test adds its own banners below
+      const dismissNotifications = page.locator('#dismiss-notifications-banner')
+      if (await dismissNotifications.isVisible()) await dismissNotifications.tap()
       const sidebar = page.getByRole('dialog', { name: 'Chat and online players' })
       const sheet = page.locator('#queue-sheet')
       const chatButton = page.getByRole('button', { name: /^Open chat/ })
