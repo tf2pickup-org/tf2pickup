@@ -192,8 +192,7 @@
       }
     }
 
-    .app-snackbar,
-    .flash-message-list {
+    html:has(.queue-sidebar[data-open]) :is(.app-snackbar, .flash-message-list) {
       z-index: 43;
     }
   }

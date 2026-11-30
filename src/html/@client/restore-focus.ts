@@ -1,4 +1,5 @@
 import htmx from './htmx'
+import { isFocusable } from './is-focusable'
 
 // htmx restores focus after its own swaps, but the ws extension swaps via oobSwap, which doesn't.
 let focused: Element | null = null
@@ -38,12 +39,3 @@ htmx.on('htmx:wsAfterMessage', () => {
     fallback?.focus()
   }
 })
-
-function isFocusable(element: Element | null): element is HTMLElement {
-  return (
-    element instanceof HTMLElement &&
-    element.offsetParent !== null &&
-    !element.matches(':disabled') &&
-    getComputedStyle(element).visibility === 'visible'
-  )
-}

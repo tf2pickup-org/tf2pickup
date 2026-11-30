@@ -1,5 +1,6 @@
 import { secondsToMilliseconds } from 'date-fns'
 import htmx from './htmx'
+import { isFocusable } from './is-focusable'
 import { onLoadWithAttr } from './on-load-with-attr'
 
 const mobile = matchMedia('(width < 64rem)')
@@ -258,12 +259,7 @@ document.addEventListener('keydown', event => {
     closeSheet(sheet)
   }
   if (event.key === 'Tab') {
-    const stops = Array.from(sheet.querySelectorAll<HTMLElement>('button, a[href], input')).filter(
-      element =>
-        element.offsetParent !== null &&
-        !element.matches(':disabled') &&
-        getComputedStyle(element).visibility === 'visible',
-    )
+    const stops = Array.from(sheet.querySelectorAll('button, a[href], input')).filter(isFocusable)
     const first = stops.at(0)
     const last = stops.at(-1)
     const target = event.shiftKey ? last : first
