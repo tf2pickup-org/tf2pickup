@@ -9,7 +9,7 @@ const mentionSoundId = 'sound-mention'
 // clip is ~6s, where the rest are ~1.5s.
 const channel = 'BroadcastChannel' in globalThis ? new BroadcastChannel('tf2pickup-mention') : null
 
-const mobile = matchMedia('(width < 1024px)')
+const mobile = matchMedia('(width < 64rem)')
 const chatStates = new WeakMap<HTMLElement, { isAtBottom(): boolean }>()
 let hasMention = false
 
@@ -116,8 +116,10 @@ onLoadWithAttr('data-queue-chat', chat => {
 
   const viewer = sheet.dataset['viewer']
   const unread = new Set<string>()
-  const messageIds = () => Array.from(chat.querySelectorAll('.chat-message'), message => message.id)
-  const seen = new Set(messageIds())
+  const messages = () => Array.from(chat.querySelectorAll<HTMLElement>('.chat-message'))
+  const sentAt = (message: HTMLElement) => Number(message.dataset['at'])
+  const seen = new Set(messages().map(message => message.id))
+  const loadedUntil = Math.max(0, ...messages().map(sentAt))
   const isAtBottom = () => (messageList()?.scrollTop ?? 0) >= -8
 
   const renderUnread = () => {
@@ -165,6 +167,8 @@ onLoadWithAttr('data-queue-chat', chat => {
   })
 
   const observer = new MutationObserver(records => {
+    const list = messageList()
+    if (!records.some(record => record.target === chat || list?.contains(record.target))) return
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (viewer && node instanceof HTMLElement) {
@@ -175,14 +179,15 @@ onLoadWithAttr('data-queue-chat', chat => {
       }
     }
 
-    const ids = messageIds()
-    const oldest = ids.findLastIndex(id => seen.has(id))
-    const added = ids.filter((id, index) => !seen.has(id) && (oldest === -1 || index < oldest))
-    ids.forEach(id => seen.add(id))
-    const present = new Set(ids)
+    const present = messages()
+    const added = present
+      .filter(message => !seen.has(message.id) && sentAt(message) > loadedUntil)
+      .map(message => message.id)
+    present.forEach(message => seen.add(message.id))
+    const presentIds = new Set(present.map(message => message.id))
     const before = unread.size
     unread.forEach(id => {
-      if (!present.has(id)) unread.delete(id)
+      if (!presentIds.has(id)) unread.delete(id)
     })
 
     if (added.length && mobile.matches) {

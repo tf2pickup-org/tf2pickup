@@ -333,12 +333,7 @@
           }
 
           .delete-label {
-            position: static;
-            width: auto;
-            height: auto;
-            margin: 0;
-            overflow: visible;
-            clip: auto;
+            @apply not-sr-only;
             font-size: 13px;
           }
         }

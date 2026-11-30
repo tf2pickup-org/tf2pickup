@@ -134,19 +134,21 @@ export function NavigationBar(props: { wide?: boolean; queueOnlineCount?: JSX.El
         <div class={[props.wide ? 'ml-auto' : 'ml-auto lg:ml-3', queueHeader && 'max-lg:hidden']}>
           {user ? (
             <>
-              <a
-                href={`/players/${user.player.steamId}`}
-                class="block p-1 lg:hidden"
-                aria-label="My profile"
-                preload="mousedown"
-              >
-                <img
-                  src={playerAvatarUrl(user.player.avatar, 'medium')}
-                  width="64"
-                  class="h-[36px] w-[36px] rounded-[3px]"
-                  alt={`${user.player.name}'s avatar`}
-                />
-              </a>
+              {!queueHeader && (
+                <a
+                  href={`/players/${user.player.steamId}`}
+                  class="block p-1 lg:hidden"
+                  aria-label="My profile"
+                  preload="mousedown"
+                >
+                  <img
+                    src={playerAvatarUrl(user.player.avatar, 'medium')}
+                    width="64"
+                    class="h-[36px] w-[36px] rounded-[3px]"
+                    alt={`${user.player.name}'s avatar`}
+                  />
+                </a>
+              )}
               <div class="max-lg:hidden">
                 <Profile {...user.player} />
               </div>

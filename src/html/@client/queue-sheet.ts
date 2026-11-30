@@ -2,7 +2,7 @@ import { secondsToMilliseconds } from 'date-fns'
 import htmx from './htmx'
 import { onLoadWithAttr } from './on-load-with-attr'
 
-const mobile = matchMedia('(width < 1024px)')
+const mobile = matchMedia('(width < 64rem)')
 const openerSelector = '[data-queue-sheet-open]'
 const sheetSelector = '#queue-sheet'
 const closeSelector = '[data-queue-sheet-close]'
@@ -271,6 +271,11 @@ htmx.onLoad(element => {
   if (!(element instanceof HTMLElement)) return
   const toolbar = element.id === 'queue-toolbar' ? element : element.querySelector('#queue-toolbar')
   if (toolbar) layoutObserver?.observe(toolbar)
+})
+
+htmx.on('htmx:beforeHistorySave', () => {
+  const sheet = document.querySelector<HTMLElement>(`${sheetSelector}[data-open]`)
+  if (sheet) closeSheet(sheet, false)
 })
 
 htmx.on('htmx:beforeCleanupElement', event => {

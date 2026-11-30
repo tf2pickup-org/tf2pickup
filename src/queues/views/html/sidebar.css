@@ -87,6 +87,7 @@
       inset: auto 0 var(--queue-keyboard-inset, 0px);
       z-index: 42;
       height: calc(100dvh - var(--queue-sheet-top, 34dvh));
+      min-height: min(240px, calc(var(--queue-viewport-height, 100dvh) - 8px));
       max-height: calc(var(--queue-viewport-height, 100dvh) - 8px);
       border-width: 1px 0 0;
       border-radius: 16px 16px 0 0;
