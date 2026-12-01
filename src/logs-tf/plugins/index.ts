@@ -8,7 +8,7 @@ import { collections } from '../../database/collections'
 import { uploadLogs } from '../upload-logs'
 import { extractLogId } from '../extract-log-id'
 import { fetchLog, LogsTfRateLimitError } from '../fetch-log'
-import type { GameNumber } from '../../database/models/game.model'
+import { GameState, type GameNumber } from '../../database/models/game.model'
 import { environment } from '../../environment'
 import { tasks } from '../../tasks'
 import { games } from '../../games'
@@ -24,19 +24,32 @@ export default fp(
       return
     }
 
-    events.on('match:ended', async ({ gameNumber }) => {
+    events.on('game:ended', async ({ game }) => {
+      if (game.state !== GameState.ended) {
+        return
+      }
+
       if ((await configuration.get('games.logs_tf_upload_method')) !== LogsTfUploadMethod.backend) {
         logger.debug(`logs.tf upload method is not backend, skipping`)
         return
       }
 
-      await tasks.schedule('logsTf:uploadLogs', secondsToMilliseconds(5), { gameNumber })
+      await tasks.schedule('logsTf:uploadLogs', secondsToMilliseconds(5), {
+        gameNumber: game.number,
+      })
     })
 
-    events.on('match/logs:uploaded', async ({ gameNumber, logsUrl }) => {
-      const logId = extractLogId(logsUrl)
+    events.on('game:updated', async ({ before, after }) => {
+      if (!after.logsUrl || after.logsUrl === before.logsUrl) {
+        return
+      }
+
+      const logId = extractLogId(after.logsUrl)
       if (!logId) return
-      await tasks.schedule('logsTf:fetchLog', secondsToMilliseconds(30), { gameNumber, logId })
+      await tasks.schedule('logsTf:fetchLog', secondsToMilliseconds(30), {
+        gameNumber: after.number,
+        logId,
+      })
     })
   },
   {
@@ -69,9 +82,8 @@ tasks.register('logsTf:uploadLogs', async ({ gameNumber }) => {
     logFile: logFile,
   })
   logger.info({ gameNumber, url }, 'logs uploaded to logs.tf')
-  // Converge on the same path the gameserver (TFTrue) upload takes: this stores
-  // the url and schedules the parsed-log fetch, which reconciles the score.
-  events.emit('match/logs:uploaded', { gameNumber, logsUrl: url })
+  // storing the url schedules the parsed-log fetch, which reconciles the score
+  await games.update(gameNumber, { $set: { logsUrl: url } })
 })
 
 async function getGameLogs(gameNumber: GameNumber): Promise<{ logFile: string; map: string }> {
