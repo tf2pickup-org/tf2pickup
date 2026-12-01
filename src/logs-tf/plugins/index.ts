@@ -15,6 +15,8 @@ import { games } from '../../games'
 import { errors } from '../../errors'
 import { gameLogSink } from '../../games/game-log-sink'
 import { reconcileScoreWithLogsTf } from '../reconcile-score-with-logs-tf'
+import { matchTrackerMutex } from '../../games/match-tracker-mutex'
+import { safe } from '../../utils/safe'
 
 export default fp(
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -24,18 +26,21 @@ export default fp(
       return
     }
 
-    events.on('game:updated', async ({ before, after }) => {
-      if (!after.logsUrl || after.logsUrl === before.logsUrl) {
-        return
-      }
+    events.on(
+      'game:updated',
+      safe(async ({ before, after }) => {
+        if (!after.logsUrl || after.logsUrl === before.logsUrl) {
+          return
+        }
 
-      const logId = extractLogId(after.logsUrl)
-      if (!logId) return
-      await tasks.schedule('logsTf:fetchLog', secondsToMilliseconds(30), {
-        gameNumber: after.number,
-        logId,
-      })
-    })
+        const logId = extractLogId(after.logsUrl)
+        if (!logId) return
+        await tasks.schedule('logsTf:fetchLog', secondsToMilliseconds(30), {
+          gameNumber: after.number,
+          logId,
+        })
+      }),
+    )
   },
   {
     name: 'logs.tf integration',
@@ -57,7 +62,6 @@ tasks.register('logsTf:fetchLog', async ({ gameNumber, logId }) => {
   }
 })
 
-// scheduled by the match tracker on Game_Over
 tasks.register('logsTf:uploadLogs', async ({ gameNumber }) => {
   if (!environment.LOGS_TF_API_KEY) {
     return
@@ -88,6 +92,7 @@ async function getGameLogs(gameNumber: GameNumber): Promise<{ logFile: string; m
   }
 
   // Wait for all pending log messages to be saved before fetching
+  await matchTrackerMutex(game.logSecret, () => Promise.resolve())
   await gameLogSink.waitForCompletion(game.logSecret)
 
   const gameLogs = await collections.gameLogs.findOne({

@@ -1,11 +1,10 @@
 import { isDeepStrictEqual } from 'node:util'
-import { secondsToMilliseconds } from 'date-fns'
 import { omit } from 'es-toolkit'
 import { collections } from '../database/collections'
 import type { GameNumber } from '../database/models/game.model'
 import { events } from '../events'
 import { logger } from '../logger'
-import { tasks } from '../tasks'
+import { scheduleUploadLogs } from '../logs-tf/schedule-upload-logs'
 import { decodeLogLine, type LogLineEvent } from './decode-log-line'
 import { gameLogSink } from './game-log-sink'
 import { gameLifecycle } from './lifecycle'
@@ -21,7 +20,6 @@ const roundEvents = new Set<LogLineEvent['type']>([
   'round length',
   'score reported',
   'point captured',
-  'game over',
 ])
 
 /**
@@ -52,6 +50,28 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
   if (found === null) {
     logger.error({ message: line }, `error handling game event: no such game`)
     return undefined
+  }
+
+  switch (event.type) {
+    case 'player connected':
+      events.emit('match/player:connected', {
+        gameNumber: found.number,
+        steamId: event.steamId,
+        ipAddress: event.ipAddress,
+      })
+      break
+    case 'player said':
+      events.emit('match/player:said', {
+        gameNumber: found.number,
+        steamId: event.steamId,
+        message: event.message,
+      })
+      return found.number
+    case 'invalid player':
+      return found.number
+    case 'game over':
+      await scheduleUploadLogs(found.number)
+      break
   }
 
   return await matchTrackerMutex(found.number, async () => {
@@ -116,28 +136,6 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
           { upsert: true },
         )
       }
-    }
-
-    switch (event.type) {
-      case 'player connected':
-        events.emit('match/player:connected', {
-          gameNumber: game.number,
-          steamId: event.steamId,
-          ipAddress: event.ipAddress,
-        })
-        break
-      case 'player said':
-        events.emit('match/player:said', {
-          gameNumber: game.number,
-          steamId: event.steamId,
-          message: event.message,
-        })
-        break
-      case 'game over':
-        await tasks.schedule('logsTf:uploadLogs', secondsToMilliseconds(5), {
-          gameNumber: game.number,
-        })
-        break
     }
 
     return game.number

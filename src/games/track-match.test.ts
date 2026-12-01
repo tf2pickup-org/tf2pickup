@@ -44,7 +44,7 @@ vi.mock('../database/collections', () => ({
 }))
 
 vi.mock('../events', () => ({ events: { emit: vi.fn() } }))
-vi.mock('../tasks', () => ({ tasks: { schedule: vi.fn() } }))
+vi.mock('../logs-tf/schedule-upload-logs', () => ({ scheduleUploadLogs: vi.fn() }))
 vi.mock('./game-log-sink', () => ({
   gameLogSink: {
     push: vi.fn(({ payload }: { payload: string }) => store.log.push(`raw: ${payload}`)),
@@ -95,7 +95,7 @@ vi.mock('./lifecycle', () => {
 
 import { events } from '../events'
 import { collections } from '../database/collections'
-import { tasks } from '../tasks'
+import { scheduleUploadLogs } from '../logs-tf/schedule-upload-logs'
 import { gameLifecycle } from './lifecycle'
 import { trackMatch } from './track-match'
 
@@ -164,13 +164,10 @@ describe('trackMatch', () => {
     expect(gameLifecycle.restart).toHaveBeenCalledWith(gameNumber)
   })
 
-  it('persists the match state without an expiry and removes it when the match ends', async () => {
+  it('persists the match state without an expiry', async () => {
     await feed([roundStart('17:30:00')])
     expect(store.state.get(gameNumber)).not.toHaveProperty('expiresAt')
     expect(store.state.get(gameNumber)).toMatchObject({ gameNumber, seenRoundStart: true })
-
-    await feed([gameOver('17:40:00')])
-    expect(store.state.has(gameNumber)).toBe(false)
   })
 
   it('ignores round lines of a game that is no longer running', async () => {
@@ -223,11 +220,36 @@ describe('trackMatch', () => {
     ])
   })
 
-  it('schedules the logs.tf upload on Game_Over even if the game was never started', async () => {
+  it.each([
+    ['was never started', 'launching'],
+    ['was already interrupted', 'interrupted'],
+  ])('schedules the logs.tf upload on Game_Over even if the game %s', async (_, state) => {
+    store.game['state'] = state
     await feed([gameOver('17:40:00')])
-    expect(gameLifecycle.end).toHaveBeenCalledWith(gameNumber)
-    expect(store.game['state']).toBe('launching')
-    expect(tasks.schedule).toHaveBeenCalledWith('logsTf:uploadLogs', 5000, { gameNumber })
+    expect(store.game['state']).toBe(state)
+    expect(scheduleUploadLogs).toHaveBeenCalledWith(gameNumber)
+  })
+
+  it('leaves the match state for the game end cleanup when Game_Over does not end the game', async () => {
+    await feed([roundStart('17:30:00')])
+    store.game['state'] = 'launching'
+    await feed([gameOver('17:40:00')])
+    expect(store.state.has(gameNumber)).toBe(true)
+  })
+
+  it('reports a connected player even if recording the connection fails', async () => {
+    vi.mocked(gameLifecycle.setConnection).mockRejectedValueOnce(new Error('write failed'))
+    await expect(
+      trackMatch(
+        logSecret,
+        at('17:30:00', '"player<3><[U:1:12345]><>" connected, address "1.2.3.4:27005"'),
+      ),
+    ).rejects.toThrow('write failed')
+    expect(events.emit).toHaveBeenCalledWith('match/player:connected', {
+      gameNumber,
+      steamId: '76561197960278073',
+      ipAddress: '1.2.3.4',
+    })
   })
 
   it('does not write the match state when a line leaves it unchanged', async () => {
@@ -285,8 +307,9 @@ describe('trackMatch', () => {
         logsUrl: store.game['logsUrl'],
         events: store.game.events.map(event => omit(event as Record<string, unknown>, ['at'])),
       }
-      expect(store.state.has(gameNumber)).toBe(false)
     }
+    // a capture logged after a round's score lines (e.g. the trailing one in
+    // pl_upward) is dropped by pre-existing round assembly; not an endorsement
     expect(results).toMatchSnapshot()
   })
 

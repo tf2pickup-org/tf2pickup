@@ -26,11 +26,14 @@ export default fp(
         })
       }),
     )
-    events.on('game:ended', async ({ game }) => {
-      await matchTrackerMutex(game.number, async () => {
-        await collections.gamesRoundProgress.deleteOne({ gameNumber: game.number })
-      })
-    })
+    events.on(
+      'game:ended',
+      safe(async ({ game }) => {
+        await matchTrackerMutex(game.number, async () => {
+          await collections.gamesRoundProgress.deleteOne({ gameNumber: game.number })
+        })
+      }),
+    )
   },
   {
     name: 'track matches',
