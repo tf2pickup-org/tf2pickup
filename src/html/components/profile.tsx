@@ -1,11 +1,15 @@
+import { resolve } from 'node:path'
 import type { PlayerModel } from '../../database/models/player.model'
 import { IconLogout, IconSettings, IconSettingsFilled, IconUserCircle } from './icons'
 import type { PickDeep } from 'type-fest'
 import { playerAvatarUrl } from '../../shared/player-avatar-url'
+import { embed } from '../embed'
 
 export async function Profile(player: PickDeep<PlayerModel, 'steamId' | 'name' | 'avatar.medium'>) {
+  const safeCss = await embed(resolve(import.meta.dirname, 'profile.css'))
   return (
     <>
+      <style type="text/css">{safeCss}</style>
       <div class="relative" id="profile">
         <button class="nav-profile-button" id="open-profile-menu-button">
           <img

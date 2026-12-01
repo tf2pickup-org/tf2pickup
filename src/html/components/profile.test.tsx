@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 
-vi.mock('../bundle', () => ({ bundle: vi.fn().mockResolvedValue('/bundle.js') }))
+vi.mock('../embed', () => ({ embed: vi.fn().mockResolvedValue('') }))
 vi.mock('../../shared/player-avatar-url', () => ({ playerAvatarUrl: () => '/avatar.png' }))
 
 import { Profile } from './profile'
