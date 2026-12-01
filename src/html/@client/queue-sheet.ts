@@ -248,8 +248,13 @@ onLoadWithAttr(chatMarkup.sheetAttr, sheet => {
   })
 })
 
-onLoadWithAttr('data-fade-scroll', list => {
-  const sheet = list.closest<HTMLElement>(sheetSelector)
+htmx.onLoad(element => {
+  if (!(element instanceof Element)) return
+  const list =
+    element.id === chatMarkup.onlineListId
+      ? element
+      : element.querySelector(`#${chatMarkup.onlineListId}`)
+  const sheet = list?.closest<HTMLElement>(sheetSelector)
   if (sheet) filterPlayers(sheet)
 })
 

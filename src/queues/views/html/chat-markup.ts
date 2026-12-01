@@ -23,7 +23,6 @@ export const chatMarkup = {
   liveAttr: 'data-chat-live',
   deleteButtonClass: 'delete-btn',
 
-  mentionClass: 'mention',
   mentionMeClass: 'mention-me',
   playerHrefPrefix: '/players/',
 

@@ -6,6 +6,7 @@ import { errors } from '../errors'
 import { queues } from '../queues'
 import { deletedUserSteamId, type SteamId64 } from '../shared/types/steam-id-64'
 import { forPlayer } from './mutex'
+import { storedMention } from '../chat/stored-mention'
 
 // Permanently deletes a player. The player document is removed (so their
 // profile 404s and they disappear from the player list and hall of fame) and
@@ -93,7 +94,7 @@ async function anonymizeGames(steamId: SteamId64): Promise<void> {
 async function anonymizeChatMentions(steamId: SteamId64): Promise<void> {
   const messages = await collections.chatMessages.find({ mentions: steamId }).toArray()
   const anchor = new RegExp(
-    `<a href="/players/${escapeRegExp(steamId)}" class="mention">[^<]*</a>`,
+    `<a href="${storedMention.hrefPrefix}${escapeRegExp(steamId)}" class="${storedMention.className}">[^<]*</a>`,
     'g',
   )
 
@@ -103,7 +104,7 @@ async function anonymizeChatMentions(steamId: SteamId64): Promise<void> {
     )
     const body = message.body.replace(
       anchor,
-      '<span class="mention text-zinc-600 italic">deleted user</span>',
+      `<span class="${storedMention.className} text-zinc-600 italic">deleted user</span>`,
     )
     const originalBody = message.originalBody.replaceAll(`@<${steamId}>`, '@deleted user')
 

@@ -118,6 +118,17 @@ describe('chat-list', () => {
     expect(unreadCount().textContent).toBe('1')
   })
 
+  it("marks the viewer's mentions in stored history", async () => {
+    await render([
+      message(
+        new Date(2026, 10, 28, 23, 0),
+        `hey <a href="/players/${viewer}" class="mention">@me</a>`,
+      ),
+    ])
+
+    expect(document.querySelector('a.mention')!.classList).toContain(chatMarkup.mentionMeClass)
+  })
+
   it("marks the viewer's mentions and flags the chat badge", async () => {
     await render([])
     const mention = message(
@@ -126,9 +137,7 @@ describe('chat-list', () => {
     )
     await deliver(mention)
 
-    expect(document.querySelector(`a.${chatMarkup.mentionClass}`)!.classList).toContain(
-      chatMarkup.mentionMeClass,
-    )
+    expect(document.querySelector('a.mention')!.classList).toContain(chatMarkup.mentionMeClass)
     const badge = document.querySelector(`[${chatMarkup.badgeAttr}]`)!
     expect(badge.hasAttribute(chatMarkup.badgeMentionAttr)).toBe(true)
     expect(document.querySelector(`[${chatMarkup.openerAttr}]`)!.ariaLabel).toBe(

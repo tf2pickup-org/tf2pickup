@@ -2,6 +2,7 @@ import htmx from './htmx'
 import { onLoadWithAttr } from './on-load-with-attr'
 import { mobile } from './mobile'
 import { chatMarkup } from '../../queues/views/html/chat-markup.js'
+import { storedMention } from '../../chat/stored-mention.js'
 
 // The queue chat list: folds live messages into their day, tracks what the viewer has not
 // read yet, and marks the viewer's own mentions. mention-notification.ts owns the sound and
@@ -35,7 +36,7 @@ export function clearChatUnread() {
 
 const sentAt = (message: Element) => Number(message.getAttribute(chatMarkup.sentAtAttr))
 const mentionOf = (viewer: string) =>
-  `a.${chatMarkup.mentionClass}[href="${chatMarkup.playerHrefPrefix}${viewer}"]`
+  `a.${storedMention.className}[href="${storedMention.hrefPrefix}${viewer}"]`
 
 // Every live chat message arrives in a day group of its own. Fold it into the group already
 // shown for that day, or move it to where its day belongs, so delivery order never matters.
