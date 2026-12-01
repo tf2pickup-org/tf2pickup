@@ -1,5 +1,3 @@
-@reference '../styles/main.css';
-
 @layer components {
   #profile {
     --profile-menu-duration: 100ms;
@@ -56,15 +54,6 @@
         @starting-style {
           scale: 1 0;
         }
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      #profile-menu-icon-wrapper,
-      #profile-menu-icon,
-      #profile-menu-icon-overlay,
-      #profile-menu {
-        transition-duration: 0s;
       }
     }
   }
