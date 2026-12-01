@@ -1,29 +1,32 @@
 import { QueueState } from '../../database/models/queue-state.model'
+import type { Gateway } from '../../websocket/gateway'
 import type { AppWebSocket } from '../../websocket/types'
-import { pageTag } from '../../websocket/page-tag'
 import { getState } from '../get-state'
 import { membership } from '../membership'
 import { ReadyUpDialog } from '../views/html/ready-up-dialog'
-import { IsInQueue } from '../views/html/is-in-queue'
-import { byPageUrl } from './by-page-url'
-import { fetchActors } from './fetch-actors'
+import { queuePageUrl } from './queue-page-url'
 import { queueParts } from './queue-parts'
-import { renderFragments } from './render-fragments'
+import { sendToPages } from './send-to-pages'
 import { sharedParts } from './shared-parts'
 
 // Brings a client that just opened a queue page up to date. Switching from another queue's page
-// keeps the shared part of the page.
-export async function render(socket: AppWebSocket, previousUrl?: string) {
-  const tag = pageTag(socket)
-  const queue = await byPageUrl(socket.currentUrl)
+// keeps the shared part of the page. Parts are keyed like updates', so an update sent while this
+// renders is not overwritten by this older render.
+export async function render(gateway: Gateway, socket: AppWebSocket, previousUrl?: string) {
+  const client = gateway.to({ socket })
+  const queue = await queuePageUrl.queue(socket.currentUrl)
   if (!queue) {
     return
   }
 
-  const fragments = await queueParts(queue, { slots: 'all', counts: true, preReady: true })
   // a preloaded queue page may be stale on who is in the queue
-  fragments.push(({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }))
-  if (!(await byPageUrl(previousUrl))) {
+  const fragments = await queueParts(queue, {
+    slots: 'all',
+    counts: true,
+    preReady: true,
+    isInQueue: true,
+  })
+  if (!(await queuePageUrl.queue(previousUrl))) {
     fragments.push(
       ...sharedParts({
         substitutionRequests: true,
@@ -35,20 +38,15 @@ export async function render(socket: AppWebSocket, previousUrl?: string) {
       }),
     )
   }
+  sendToPages(client, fragments)
 
   const steamId = socket.player?.steamId
-  const actor = steamId ? (await fetchActors([steamId])).get(steamId) : undefined
-  for (const html of await renderFragments(fragments, {
-    steamId,
-    actor: () => Promise.resolve(actor),
-  })) {
-    socket.send(tag + html)
-  }
-
   if (steamId && (await getState(queue._id)) === QueueState.ready) {
     const member = await membership(steamId)
     if (member?.queue.equals(queue._id) && !member.ready) {
-      socket.send(await ReadyUpDialog.show(steamId, queue._id))
+      gateway.sendTo(socket, () => ReadyUpDialog.show(steamId, queue._id), {
+        key: 'ready-up-dialog',
+      })
     }
   }
 }

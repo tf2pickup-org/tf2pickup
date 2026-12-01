@@ -88,7 +88,7 @@ async function targets(parts: QueueParts, viewer?: SteamId64) {
   const fragments = await captainQueueParts(queue, parts)
   const html = await Promise.all(
     fragments.map(fragment =>
-      fragment({ steamId: viewer, actor: () => Promise.resolve(undefined) }),
+      fragment.render({ steamId: viewer, actor: () => Promise.resolve(undefined) }),
     ),
   )
   return html.filter((item): item is string => !!item)

@@ -5,7 +5,7 @@ import { markAsFriend } from '../mark-as-friend'
 import { preReady } from '../../../pre-ready'
 import { errors } from '../../../errors'
 import { wsSafe } from '../../ws-safe'
-import { byPageUrl } from '../../page/by-page-url'
+import { queuePageUrl } from '../../page/queue-page-url'
 import { queuePage } from '../../page'
 
 export default fp(
@@ -18,7 +18,7 @@ export default fp(
           throw errors.unauthorized('unauthorized')
         }
 
-        const queue = await byPageUrl(socket.currentUrl)
+        const queue = await queuePageUrl.queue(socket.currentUrl)
         if (!queue) {
           throw errors.badRequest('not on a queue page')
         }

@@ -1,23 +1,14 @@
 import { collections } from '../../database/collections'
-import { PlayerRole } from '../../database/models/player.model'
-import { Tf2Team } from '../../shared/types/tf2-team'
+import type { Gateway } from '../../websocket/gateway'
 import type { AppWebSocket } from '../../websocket/types'
-import { pageTag } from '../../websocket/page-tag'
-import { players } from '../../players'
-import { AdminToolbox } from '../views/html/admin-toolbox'
-import { ConnectInfo } from '../views/html/connect-info'
-import { DemoLink } from '../views/html/demo-link'
-import { GameEventList } from '../views/html/game-event-list'
-import { GameScore } from '../views/html/game-score'
-import { GameSlot } from '../views/html/game-slot'
-import { GameStateIndicator } from '../views/html/game-state-indicator'
-import { LogsLink } from '../views/html/logs-link'
+import { gamePageParts } from './game-page-parts'
 import { gamePageUrl } from './game-page-url'
 
 // Brings a client that just opened a game page up to date, covering whatever changed while its
-// socket was down: sync only sends changes, so those would otherwise be lost.
-export async function render(socket: AppWebSocket) {
-  const tag = pageTag(socket)
+// socket was down: sync only sends changes, so those would otherwise be lost. Parts are keyed like
+// sync's, so a change synced while this renders is not overwritten by this older render.
+export async function render(gateway: Gateway, socket: AppWebSocket) {
+  const client = gateway.to({ socket })
   const number = gamePageUrl.parse(socket.currentUrl)
   if (number === undefined) {
     return
@@ -28,23 +19,7 @@ export async function render(socket: AppWebSocket) {
     return
   }
 
-  const actor = socket.player?.steamId
-  const isAdmin =
-    !!actor && (await players.bySteamId(actor, ['roles'])).roles.includes(PlayerRole.admin)
-
-  const fragments = await Promise.all([
-    GameStateIndicator({ game }),
-    ...[Tf2Team.blu, Tf2Team.red].map(team => GameScore({ game, team })),
-    LogsLink({ game }),
-    DemoLink({ game }),
-    ...game.slots.map(slot => GameSlot({ game, slot, actor })),
-    ConnectInfo({ game, actor }),
-    ...(isAdmin
-      ? [AdminToolbox.rconConnect({ game }), AdminToolbox.gameControlButtons({ game })]
-      : []),
-    GameEventList.replace({ game }),
-  ])
-  for (const html of fragments) {
-    socket.send(tag + html)
-  }
+  client.sendAll(
+    gamePageParts(game).map(({ key, render }) => ({ key, message: actor => render(game, actor) })),
+  )
 }

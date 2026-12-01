@@ -40,6 +40,12 @@ const tag = vi.hoisted(
       `<div id="${id}" data-actor="${JSON.stringify(props.actor ?? null).replaceAll('"', "'")}"></div>`,
 )
 
+// holds back the next render of a slot, to race it against an update
+const heldSlot = vi.hoisted(() => ({
+  id: undefined as string | undefined,
+  until: Promise.resolve(),
+}))
+
 vi.mock('../../logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('../../otel', () => ({
   meter: {
@@ -97,8 +103,17 @@ vi.mock('../../database/collections', () => {
 
 vi.mock('../captain/captain-queue-parts', () => ({ captainQueueParts: () => Promise.resolve([]) }))
 vi.mock('../auto/views/html/queue-slot', () => ({
-  QueueSlot: (props: { slot: { id: string }; actor?: { steamId: string } }) =>
-    tag(`queue-slot-${props.slot.id}`)({ actor: props.actor?.steamId }),
+  QueueSlot: async (props: {
+    slot: { id: string; player: { steamId: string } | null }
+    actor?: { steamId: string }
+  }) => {
+    if (heldSlot.id === props.slot.id) {
+      heldSlot.id = undefined
+      await heldSlot.until
+    }
+    const actor = JSON.stringify(props.actor?.steamId ?? null).replaceAll('"', "'")
+    return `<div id="queue-slot-${props.slot.id}" data-actor="${actor}" data-player="${props.slot.player?.steamId ?? ''}"></div>`
+  },
 }))
 vi.mock('../views/html/set-title', () => ({ SetTitle: () => tag('set-title')() }))
 vi.mock('../views/html/is-in-queue', () => ({ IsInQueue: tag('is-in-queue') }))
@@ -162,12 +177,13 @@ function connect(currentUrl: string, steamId?: SteamId64) {
   return socket
 }
 
-// element ids the socket received, in order
+// element ids the socket received; each part is sent on its own, so in no particular order
 async function received(socket: AppWebSocket) {
   await new Promise(resolve => setImmediate(resolve))
   return vi
     .mocked(socket.send)
     .mock.calls.flatMap(([msg]) => [...String(msg).matchAll(/id="([^"]+)"/g)].map(m => m[1]))
+    .sort()
 }
 
 let clients: Set<AppWebSocket>
@@ -254,11 +270,14 @@ describe('queuePage.updateAll', () => {
 
     await queuePage.updateAll(gateway, { onlinePlayers: true })
 
-    const ids = ['online-player-count', 'queue-header-online-count', 'online-player-list']
+    const ids = ['online-player-count', 'online-player-list', 'queue-header-online-count']
     expect(await received(onSixes)).toEqual(ids)
     expect(await received(onUltiduo)).toEqual(ids)
     expect(await received(onGame)).toEqual([])
-    const html = String(vi.mocked(onSixes.send).mock.calls[0]?.[0])
+    const html = vi
+      .mocked(onSixes.send)
+      .mock.calls.map(([msg]) => String(msg))
+      .find(msg => msg.includes('queue-header-online-count'))
     expect(html).toMatch(/<span id="online-player-count"[^>]*>\s*Online \(2\)\s*<\/span>/)
     expect(html).toContain('<span id="queue-header-online-count">2</span>')
   })
@@ -289,31 +308,33 @@ describe('queuePage.render', () => {
   it('brings a client that opened a queue page up to date', async () => {
     const socket = connect('/q/6v6', alice)
 
-    await queuePage.render(socket)
+    await queuePage.render(gateway, socket)
 
-    expect(await received(socket)).toEqual([
-      'queue-slot-soldier-0',
-      'queue-slot-soldier-1',
-      'pre-ready-up-button',
-      'queue-current-player-count',
-      'set-title',
-      'is-in-queue',
-      'substitution-requests',
-      'online-player-count',
-      'queue-header-online-count',
-      'online-player-list',
-      'stream-list',
-      'chat-messages',
-      'running-game-snackbar',
-      'ban-alerts',
-    ])
+    expect(await received(socket)).toEqual(
+      [
+        'queue-slot-soldier-0',
+        'queue-slot-soldier-1',
+        'pre-ready-up-button',
+        'queue-current-player-count',
+        'set-title',
+        'is-in-queue',
+        'substitution-requests',
+        'online-player-count',
+        'queue-header-online-count',
+        'online-player-list',
+        'stream-list',
+        'chat-messages',
+        'running-game-snackbar',
+        'ban-alerts',
+      ].sort(),
+    )
   })
 
   it("keeps the shared part when switching from another queue's page", async () => {
     db.queues = [sixes, ultiduo]
     const socket = connect('/q/6v6')
 
-    await queuePage.render(socket, '/q/ultiduo')
+    await queuePage.render(gateway, socket, '/q/ultiduo')
 
     expect(await received(socket)).not.toContain('online-player-list')
   })
@@ -322,10 +343,18 @@ describe('queuePage.render', () => {
     db.state = QueueState.ready
     db.slots[0]!.ready = false
     const socket = connect('/q/6v6', alice)
+    const otherTab = connect('/games/1', alice)
 
-    await queuePage.render(socket)
+    await queuePage.render(gateway, socket)
 
     expect(await received(socket)).toContain('ready-up-dialog')
+    expect(
+      vi
+        .mocked(socket.send)
+        .mock.calls.map(([msg]) => String(msg))
+        .find(msg => msg.includes('ready-up-dialog')),
+    ).not.toMatch(/^<!--page:/)
+    expect(await received(otherTab)).toEqual([])
   })
 
   it.each([false, true])('reconnects a captain member with ready=%s', async ready => {
@@ -335,26 +364,54 @@ describe('queuePage.render', () => {
     db.captainMembers = [{ queue: captain._id, player: { steamId: alice }, ready, locked: false }]
     db.slots[0]!.player = null
     const socket = connect('/q/captain', alice)
-    await queuePage.render(socket)
+    await queuePage.render(gateway, socket)
     expect((await received(socket)).includes('ready-up-dialog')).toBe(!ready)
   })
 
   it('tags its updates with the page they were rendered for', async () => {
     const socket = connect('/q/6v6')
 
-    const rendering = queuePage.render(socket)
-    socket.page = 2
-    await rendering
+    await queuePage.render(gateway, socket)
+    await received(socket)
 
     const messages = vi.mocked(socket.send).mock.calls.map(([msg]) => String(msg))
     expect(messages.length).toBeGreaterThan(0)
     expect(messages.every(msg => msg.startsWith('<!--page:1-->'))).toBe(true)
   })
 
+  it('drops its updates once the client has moved on to another page', async () => {
+    const socket = connect('/q/6v6')
+
+    const rendering = queuePage.render(gateway, socket)
+    socket.page = 2
+    await rendering
+
+    expect(await received(socket)).toEqual([])
+  })
+
+  it('does not overwrite a part updated while it renders', async () => {
+    const socket = connect('/q/6v6', alice)
+    const { promise, resolve } = Promise.withResolvers<undefined>()
+    Object.assign(heldSlot, { id: 'soldier-1', until: promise })
+
+    await queuePage.render(gateway, socket)
+    db.slots[1] = { ...db.slots[1]!, player: { steamId: bob } }
+    await queuePage.update(gateway, sixes._id as never, { slots: [db.slots[1]] as never })
+    await received(socket)
+    resolve(undefined)
+
+    await received(socket)
+    const slot = vi
+      .mocked(socket.send)
+      .mock.calls.map(([msg]) => String(msg))
+      .filter(msg => msg.includes('queue-slot-soldier-1'))
+    expect(slot).toEqual([expect.stringContaining(`data-player="${bob}"`)])
+  })
+
   it('renders nothing off a queue page', async () => {
     const socket = connect('/games/1', alice)
 
-    await queuePage.render(socket)
+    await queuePage.render(gateway, socket)
 
     expect(await received(socket)).toEqual([])
   })

@@ -196,6 +196,8 @@ interface Filters {
   authenticated?: boolean
   players?: Set<SteamId64>
   urls?: Set<string>
+  // one client, for as long as it stays on the page it was on when addressed
+  socket?: { socket: AppWebSocket; page: number | undefined }
 }
 type UserFilters =
   | { authenticated: boolean }
@@ -203,6 +205,7 @@ type UserFilters =
   | { players: SteamId64[] }
   | { url: string }
   | { urls: string[] }
+  | { socket: AppWebSocket }
 
 function mergeFilters(base: Filters, additional: UserFilters) {
   if ('authenticated' in additional) {
@@ -228,6 +231,10 @@ function mergeFilters(base: Filters, additional: UserFilters) {
     base.urls ??= new Set()
     additional.urls.forEach(url => base.urls!.add(url))
   }
+
+  if ('socket' in additional) {
+    base.socket = { socket: additional.socket, page: additional.socket.page }
+  }
   return base
 }
 
@@ -242,10 +249,18 @@ class BroadcastOperator {
   }
 
   send(message: MessageFn, options: { key?: string } = {}) {
+    this.sendAll([{ message, ...options }])
+  }
+
+  // several messages to the same recipients, each with its own key
+  sendAll(messages: { message: MessageFn; key?: string | undefined }[]) {
     const recipients = this.sockets()
+    // lets the client drop messages addressed to a page it has already left
+    const pageScoped = !!this.filters.urls || !!this.filters.socket
     for (const socket of recipients) {
-      // lets the client drop messages addressed to a page it has already left
-      void send(socket, message, this.filters.urls ? pageTag(socket) : '', options.key)
+      for (const { message, key } of messages) {
+        void send(socket, message, pageScoped ? pageTag(socket) : '', key)
+      }
     }
     broadcastRecipients.record(recipients.length)
   }
@@ -256,7 +271,14 @@ class BroadcastOperator {
   }
 
   private sockets() {
-    return [...(this.app.websocketServer.clients as Set<AppWebSocket>)].filter(socket => {
+    const clients = this.app.websocketServer.clients as Set<AppWebSocket>
+    const { socket: only } = this.filters
+    const candidates = only
+      ? clients.has(only.socket) && only.socket.page === only.page
+        ? [only.socket]
+        : []
+      : [...clients]
+    return candidates.filter(socket => {
       if (
         'authenticated' in this.filters &&
         Boolean(socket.player) !== this.filters.authenticated
@@ -296,6 +318,11 @@ export class Gateway extends EventEmitter implements Broadcaster {
       await send(client as AppWebSocket, message)
     })
     broadcastRecipients.record(recipients)
+  }
+
+  // one client wherever it is, unlike a page-scoped `to({ socket })`
+  sendTo(socket: AppWebSocket, message: MessageFn, options: { key?: string } = {}) {
+    void send(socket, message, '', options.key)
   }
 
   to(filter: UserFilters): BroadcastOperator {

@@ -1,7 +1,12 @@
 import type { Gateway } from '../../websocket/gateway'
+import type { PlayerModel } from '../../database/models/player.model'
 import type { SteamId64 } from '../../shared/types/steam-id-64'
-import { fetchActors, type QueuePageActor } from './fetch-actors'
-import { renderFragments } from './render-fragments'
+import { collections } from '../../database/collections'
+
+type QueuePageActor = Pick<
+  PlayerModel,
+  'steamId' | 'hasAcceptedRules' | 'bans' | 'activeGame' | 'skill' | 'verified' | 'roles'
+>
 
 export interface Viewer {
   steamId: SteamId64 | undefined
@@ -10,26 +15,54 @@ export interface Viewer {
 
 // renders nothing when its target is not on this viewer's page
 type Html = string | false | undefined
-export type Fragment = (viewer: Viewer) => Html | Promise<Html>
+export interface Fragment {
+  // a newer render of a keyed fragment supersedes an older one still rendering; appends have none
+  key?: string
+  render: (viewer: Viewer) => Html | Promise<Html>
+}
 
-export function sendToPages(
-  gateway: Gateway,
-  urls: string[],
-  fragments: Fragment[],
-  players?: SteamId64[],
-) {
-  if (urls.length === 0 || fragments.length === 0) {
+type Target = ReturnType<Gateway['to']>
+
+export function sendToPages(target: Target, fragments: Fragment[], players?: SteamId64[]) {
+  if (fragments.length === 0) {
     return
   }
 
-  const pages = gateway.to({ urls })
-  const target = players ? pages.to({ players }) : pages
+  const to = players ? target.to({ players }) : target
   let actors: Promise<Map<SteamId64, QueuePageActor>> | undefined
   const viewer = (steamId: SteamId64 | undefined): Viewer => ({
     steamId,
     actor: async () =>
-      steamId ? (await (actors ??= fetchActors(target.players()))).get(steamId) : undefined,
+      steamId ? (await (actors ??= fetchActors(to.players()))).get(steamId) : undefined,
   })
 
-  target.send(steamId => renderFragments(fragments, viewer(steamId)))
+  to.sendAll(
+    fragments.map(({ key, render }) => ({
+      key,
+      message: async steamId => {
+        const html = await render(viewer(steamId))
+        return html === false ? undefined : html
+      },
+    })),
+  )
+}
+
+async function fetchActors(steamIds: SteamId64[]): Promise<Map<SteamId64, QueuePageActor>> {
+  const actors = await collections.players
+    .find<QueuePageActor>(
+      { steamId: { $in: steamIds } },
+      {
+        projection: {
+          steamId: 1,
+          hasAcceptedRules: 1,
+          bans: 1,
+          activeGame: 1,
+          skill: 1,
+          verified: 1,
+          roles: 1,
+        },
+      },
+    )
+    .toArray()
+  return new Map(actors.map(actor => [actor.steamId, actor]))
 }

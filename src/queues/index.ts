@@ -1,5 +1,4 @@
 import { anyRequiresVerification } from './any-requires-verification'
-import { byPageUrl } from './page/by-page-url'
 import { bySlug } from './by-slug'
 import { bySlugOrDefault } from './by-slug-or-default'
 import { create } from './create'
@@ -12,7 +11,6 @@ import { kick } from './kick'
 import { list } from './list'
 import { listEnabled } from './list-enabled'
 import { membership } from './membership'
-import { pageUrls } from './page/page-urls'
 import { playerCounts } from './player-counts'
 import { queuePageUrl } from './page/queue-page-url'
 import { remove } from './remove'
@@ -23,7 +21,6 @@ import { update } from './update'
 
 export const queues = {
   anyRequiresVerification,
-  byPageUrl,
   bySlug,
   bySlugOrDefault,
   create,
@@ -36,7 +33,6 @@ export const queues = {
   list,
   listEnabled,
   membership,
-  pageUrls,
   playerCounts,
   queuePageUrl,
   remove,

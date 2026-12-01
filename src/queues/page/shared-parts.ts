@@ -1,3 +1,4 @@
+import { once } from 'es-toolkit'
 import type { WithId } from 'mongodb'
 import type { ChatMessageModel } from '../../database/models/chat-message.model'
 import { OnlinePlayerList } from '../views/html/online-player-list'
@@ -21,43 +22,52 @@ export interface SharedParts {
 // What every queue page shows, whichever queue it is for.
 export function sharedParts(parts: SharedParts): Fragment[] {
   const fragments: Fragment[] = []
-  const once =
-    (html: JSX.Element): Fragment =>
-    () =>
-      html
+  // rendered once, by the first recipient that needs it
+  const shared = (key: string, html: () => JSX.Element): Fragment => ({ key, render: once(html) })
 
   if (parts.substitutionRequests) {
-    fragments.push(once(SubstitutionRequests()))
+    fragments.push(shared('substitution-requests', () => SubstitutionRequests()))
   }
 
   if (parts.onlinePlayers) {
-    fragments.push(once(OnlinePlayerCount.updates()), once(OnlinePlayerList()))
+    fragments.push(
+      shared('online-player-count', () => OnlinePlayerCount.updates()),
+      shared('online-player-list', () => OnlinePlayerList()),
+    )
   }
 
   if (parts.streams) {
-    fragments.push(once(StreamList()))
+    fragments.push(shared('stream-list', () => StreamList()))
   }
 
   const { chat } = parts
   if (chat) {
     // the chat is shown to signed-in players only
-    const html =
+    const html = once(() =>
       chat === 'all'
         ? ChatMessages()
         : 'append' in chat
           ? ChatMessages.append({ message: chat.append })
-          : ChatMessages.remove(chat.remove)
-    fragments.push(({ steamId }) => steamId !== undefined && html)
+          : ChatMessages.remove(chat.remove),
+    )
+    const render: Fragment['render'] = ({ steamId }) => steamId !== undefined && html()
+    // appended and removed messages never supersede one another
+    fragments.push(chat === 'all' ? { key: 'chat-messages', render } : { render })
   }
 
   if (parts.runningGame) {
-    fragments.push(async ({ steamId, actor }) =>
-      steamId ? RunningGameSnackbar({ gameNumber: (await actor())?.activeGame }) : undefined,
-    )
+    fragments.push({
+      key: 'running-game-snackbar',
+      render: async ({ steamId, actor }) =>
+        steamId ? RunningGameSnackbar({ gameNumber: (await actor())?.activeGame }) : undefined,
+    })
   }
 
   if (parts.banAlerts) {
-    fragments.push(({ steamId }) => (steamId ? BanAlerts({ actor: steamId }) : undefined))
+    fragments.push({
+      key: 'ban-alerts',
+      render: ({ steamId }) => (steamId ? BanAlerts({ actor: steamId }) : undefined),
+    })
   }
 
   return fragments

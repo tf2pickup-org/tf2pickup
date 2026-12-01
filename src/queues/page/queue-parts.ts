@@ -1,3 +1,4 @@
+import { once } from 'es-toolkit'
 import { collections } from '../../database/collections'
 import type { QueueModel } from '../../database/models/queue.model'
 import type { QueueSlotModel } from '../../database/models/queue-slot.model'
@@ -23,6 +24,8 @@ export interface QueueParts {
   counts?: boolean
   // whether the viewer is in this queue, and what they voted for
   membership?: boolean
+  // whether the viewer is in this queue, alone
+  isInQueue?: boolean
   // the toolbar's pre-ready button, which every queue's toolbar holds
   preReady?: boolean
   mapVote?: boolean
@@ -46,58 +49,72 @@ export async function queueParts(queue: QueueModel, parts: QueueParts): Promise<
   if (slots.length > 0) {
     const defaultSkill = (await configuration.get('games.default_player_skill'))[queue.gamemode]
     fragments.push(
-      ...slots.map(
-        (slot): Fragment =>
-          async ({ actor }) =>
-            QueueSlot({ queue, slot, actor: await actor(), defaultSkill }),
-      ),
+      ...slots.map((slot): Fragment => ({
+        key: `queue-slot-${slot.id}`,
+        render: async ({ actor }) => QueueSlot({ queue, slot, actor: await actor(), defaultSkill }),
+      })),
     )
   }
 
   // the pre-ready button is part of the queue's own toolbar, so each launch mode renders it there
   if (parts.preReady) {
-    fragments.push(({ steamId }) => (steamId ? PreReadyUpButton({ actor: steamId }) : undefined))
+    fragments.push({
+      key: 'pre-ready-up-button',
+      render: ({ steamId }) => (steamId ? PreReadyUpButton({ actor: steamId }) : undefined),
+    })
   }
 
   if (parts.counts) {
     const all = await collections.queueSlots.find({ queue: queue._id }).toArray()
-    const counts = [
-      ...teamSlots(queue.gamemode, all).map((team, teamIndex) =>
-        TeamPlayerCount({ teamIndex, slots: team }),
-      ),
-      CurrentPlayerCount({ queue: queue._id }),
-      SetTitle({ queue }),
-    ]
+    const counts = teamSlots(queue.gamemode, all).map((team, teamIndex): Fragment => ({
+      key: `queue-team-player-count-${teamIndex}`,
+      render: () => TeamPlayerCount({ teamIndex, slots: team }),
+    }))
     fragments.push(
-      ...counts.map(
-        (html): Fragment =>
-          () =>
-            html,
-      ),
+      ...counts,
+      {
+        key: 'queue-current-player-count',
+        render: once(() => CurrentPlayerCount({ queue: queue._id })),
+      },
+      { key: 'set-title', render: once(() => SetTitle({ queue })) },
     )
+  }
+
+  if (parts.membership || parts.isInQueue) {
+    fragments.push({
+      key: 'is-in-queue',
+      render: ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
+    })
   }
 
   if (parts.membership) {
     fragments.push(
-      ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
-      ({ steamId }) => MapVoteSelection({ queue: queue._id, actor: steamId }),
-      ({ steamId }) => QueueSwitcher({ active: queue, actor: steamId }),
+      {
+        key: 'map-vote-selection',
+        render: ({ steamId }) => MapVoteSelection({ queue: queue._id, actor: steamId }),
+      },
+      {
+        key: 'queue-switcher',
+        render: ({ steamId }) => QueueSwitcher({ active: queue, actor: steamId }),
+      },
     )
   }
 
   if (parts.mapVote) {
-    fragments.push(({ steamId }) => MapVote({ queue: queue._id, actor: steamId }))
+    fragments.push({
+      key: 'map-vote',
+      render: ({ steamId }) => MapVote({ queue: queue._id, actor: steamId }),
+    })
   }
 
   const { mapResults } = parts
   if (mapResults) {
     const options = await collections.queueMapOptions.find({ queue: queue._id }).toArray()
     fragments.push(
-      ...options.map(
-        (option): Fragment =>
-          () =>
-            MapResult({ results: mapResults, map: option.name }),
-      ),
+      ...options.map((option): Fragment => ({
+        key: `map-result-${option.name}`,
+        render: () => MapResult({ results: mapResults, map: option.name }),
+      })),
     )
   }
 

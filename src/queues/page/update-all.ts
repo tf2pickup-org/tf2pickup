@@ -14,12 +14,11 @@ export async function updateAll(
 ) {
   const enabled = await listEnabled()
   const urls = enabled.map(({ slug }) => queuePageUrl(slug))
-  sendToPages(gateway, urls, sharedParts(parts), options.players)
+  sendToPages(gateway.to({ urls }), sharedParts(parts), options.players)
 
   for (const queue of enabled) {
     sendToPages(
-      gateway,
-      [queuePageUrl(queue.slug)],
+      gateway.to({ url: queuePageUrl(queue.slug) }),
       await queueParts(queue, parts),
       options.players,
     )
