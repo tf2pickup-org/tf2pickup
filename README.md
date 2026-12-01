@@ -58,6 +58,16 @@ tf2pickup.org was created with a simple objective in mind. Make it as easy and a
 
   By default, the server is listening on port 3000 .
 
+### Seeded instance and screenshots
+
+`pnpm dev:seed` starts the dev server with test auth on a throwaway `tf2pickup-dev-seed` database (dropped on every start, on the MongoDB host from `MONGODB_URI`, default `localhost:27017`). It ignores `.env`, honors `APP_PORT` and `QUEUE_CONFIG`, and seeds nine players from `tests/data.ts`: an admin, five in the queue and three more online, plus a few chat messages. It prints a link that signs you in as the admin.
+
+```bash
+$ APP_PORT=3100 pnpm dev:seed
+```
+
+`pnpm screenshots [base URL] [output directory]` signs in via test auth and saves the queue page, the mobile chat and online-player sheets, and the latest game (if any) at phone and desktop widths. It defaults to `http://localhost:3000` and `./screenshots`; set `SCREENSHOTS_STEAM_ID` to sign in as someone else. Run it into `before/` and `after/` directories to compare a change. Views are listed in `scripts/screenshots.ts`.
+
 ## Docker images
 
 ```bash
