@@ -22,11 +22,8 @@ vi.mock('../../otel', () => ({
     createHistogram: () => ({ record: vi.fn() }),
   },
 }))
-vi.mock('../../players', () => ({
-  players: {
-    bySteamId: (steamId: string) =>
-      Promise.resolve({ roles: steamId === '76561198000000009' ? ['admin'] : [] }),
-  },
+vi.mock('../../players/is-admin', () => ({
+  isAdmin: (steamId?: string) => Promise.resolve(steamId === '76561198000000009'),
 }))
 
 // each view renders just an element named after the part it belongs to
@@ -44,13 +41,17 @@ vi.mock('../views/html/game-score', () => ({
 }))
 vi.mock('../views/html/logs-link', () => ({ LogsLink: logsLink }))
 vi.mock('../views/html/demo-link', () => ({ DemoLink: () => '<div id="demo"></div>' }))
-vi.mock('../views/html/game-event-list', () => ({
-  GameEventList: {
-    replace: () => '<div id="event-list"></div>',
-    append: (props: { event: { at: Date } }) =>
-      `<div id="event" data-at="${props.event.at.getTime()}"></div>`,
-  },
-}))
+// the event list is replaced for real; an appended event renders just its time
+vi.mock('../views/html/game-event-list', async importOriginal => {
+  const { GameEventList } = await importOriginal<typeof import('../views/html/game-event-list')>()
+  return {
+    GameEventList: {
+      replace: GameEventList.replace,
+      append: (props: { event: { at: Date } }) =>
+        `<div id="event" data-at="${props.event.at.getTime()}"></div>`,
+    },
+  }
+})
 vi.mock('../views/html/admin-toolbox', () => ({
   AdminToolbox: {
     rconConnect: () => '<div id="admin-rcon-connect"></div>',
@@ -128,14 +129,19 @@ const livePage = [
   'slot-blu-soldier-0',
   'slot-red-soldier-0',
   'connect-info',
-  'event-list',
+  'game-10-event-list',
 ]
 const adminToolbox = ['admin-rcon-connect', 'admin-game-control-buttons']
 
 beforeEach(() => {
   clients = new Set()
   gateway = new Gateway({ websocketServer: { clients } } as unknown as FastifyInstance)
-  stored = game({ events: [{ at: new Date(1), event: GameEventType.gameCreated }] as never })
+  stored = game({
+    events: [
+      { at: new Date(1), event: GameEventType.gameCreated },
+      { at: new Date(2), event: GameEventType.gameStarted },
+    ] as never,
+  })
   findOne.mockReset()
   findOne.mockImplementation(({ number }: { number: number }) =>
     Promise.resolve(number === stored.number ? stored : null),
@@ -159,7 +165,7 @@ describe('gamePageParts', () => {
     })
     // the event list grows by the new event instead of being replaced
     expect((await received(watching)).sort()).toEqual(
-      [...livePage.filter(id => id !== 'event-list'), 'event', ...adminToolbox].sort(),
+      [...livePage.filter(id => id !== 'game-10-event-list'), 'event', ...adminToolbox].sort(),
     )
   })
 })
@@ -173,6 +179,18 @@ describe('gamePage.render', () => {
     expect(findOne).toHaveBeenCalledWith({ number: 10 })
     expect((await received(socket)).sort()).toEqual([...livePage].sort())
     expect(messages(socket).every(msg => msg.startsWith('<!--page:1-->'))).toBe(true)
+  })
+
+  it('replaces the whole event list, newest first', async () => {
+    const socket = connect('/games/10')
+
+    await gamePage.render(gateway, socket)
+
+    await received(socket)
+    const [eventList] = messages(socket).filter(msg => msg.includes('id="game-10-event-list"'))
+    expect(eventList).toContain('hx-swap-oob="outerHTML"')
+    expect(eventList!.indexOf('Game started')).toBeGreaterThan(-1)
+    expect(eventList!.indexOf('Game started')).toBeLessThan(eventList!.indexOf('Game created'))
   })
 
   it('sends the admin toolbox to admins', async () => {

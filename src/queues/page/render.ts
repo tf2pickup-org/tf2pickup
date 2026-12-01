@@ -19,12 +19,13 @@ export async function render(gateway: Gateway, socket: AppWebSocket, previousUrl
     return
   }
 
-  // a preloaded queue page may be stale on who is in the queue and what they voted for
+  // a preloaded queue page may be stale on who is in the queue and on the map vote
   const fragments = await queueParts(queue, {
     slots: 'all',
     counts: true,
     preReady: true,
-    membership: true,
+    isInQueue: true,
+    mapVote: true,
   })
   if (!(await queuePageUrl.queue(previousUrl))) {
     fragments.push(
@@ -38,17 +39,15 @@ export async function render(gateway: Gateway, socket: AppWebSocket, previousUrl
       }),
     )
   }
-  fragments.push({
-    key: 'ready-up-dialog',
-    render: async ({ steamId }) => {
-      if (!steamId || (await getState(queue._id)) !== QueueState.ready) {
-        return undefined
-      }
-      const member = await membership(steamId)
-      return member?.queue.equals(queue._id) && !member.ready
-        ? await ReadyUpDialog.show(steamId, queue._id)
-        : undefined
-    },
-  })
   sendToPages(client, fragments)
+
+  const steamId = socket.player?.steamId
+  if (steamId && (await getState(queue._id)) === QueueState.ready) {
+    const member = await membership(steamId)
+    if (member?.queue.equals(queue._id) && !member.ready) {
+      gateway
+        .to({ player: steamId })
+        .send(() => ReadyUpDialog.show(steamId, queue._id), { key: 'ready-up-dialog' })
+    }
+  }
 }

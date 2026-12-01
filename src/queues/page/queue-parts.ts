@@ -24,6 +24,8 @@ export interface QueueParts {
   counts?: boolean
   // whether the viewer is in this queue, and what they voted for
   membership?: boolean
+  // whether the viewer is in this queue, alone
+  isInQueue?: boolean
   // the toolbar's pre-ready button, which every queue's toolbar holds
   preReady?: boolean
   mapVote?: boolean
@@ -78,12 +80,15 @@ export async function queueParts(queue: QueueModel, parts: QueueParts): Promise<
     )
   }
 
+  if (parts.membership || parts.isInQueue) {
+    fragments.push({
+      key: 'is-in-queue',
+      render: ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
+    })
+  }
+
   if (parts.membership) {
     fragments.push(
-      {
-        key: 'is-in-queue',
-        render: ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
-      },
       {
         key: 'map-vote-selection',
         render: ({ steamId }) => MapVoteSelection({ queue: queue._id, actor: steamId }),

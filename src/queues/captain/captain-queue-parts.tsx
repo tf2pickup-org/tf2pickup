@@ -70,17 +70,18 @@ export async function captainQueueParts(queue: QueueModel, parts: QueueParts): P
     fragments.push({ key: 'set-title', render: () => title })
   }
 
+  if (parts.membership || parts.isInQueue) {
+    fragments.push({
+      key: 'is-in-queue',
+      render: ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
+    })
+  }
+
   if (parts.membership) {
-    fragments.push(
-      {
-        key: 'is-in-queue',
-        render: ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
-      },
-      {
-        key: 'queue-switcher',
-        render: ({ steamId }) => QueueSwitcher({ active: queue, actor: steamId }),
-      },
-    )
+    fragments.push({
+      key: 'queue-switcher',
+      render: ({ steamId }) => QueueSwitcher({ active: queue, actor: steamId }),
+    })
   }
 
   return fragments

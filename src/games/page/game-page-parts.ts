@@ -1,10 +1,9 @@
 import { isEqual } from 'es-toolkit'
-import { PlayerRole } from '../../database/models/player.model'
 import type { GameModel } from '../../database/models/game.model'
 import type { GameSlotModel } from '../../database/models/game-slot.model'
 import type { SteamId64 } from '../../shared/types/steam-id-64'
 import { Tf2Team } from '../../shared/types/tf2-team'
-import { players } from '../../players'
+import { isAdmin } from '../../players/is-admin'
 import { AdminToolbox } from '../views/html/admin-toolbox'
 import { ConnectInfo } from '../views/html/connect-info'
 import { DemoLink } from '../views/html/demo-link'
@@ -24,8 +23,6 @@ export interface GamePagePart {
   changed: (before: GameModel, after: GameModel) => boolean | SteamId64[]
   // a part that only grows sends what was added instead of being re-rendered
   append?: (before: GameModel, after: GameModel) => Promise<Html>
-  // what the page itself shows for a part it doesn't place inside another view
-  page?: (props: { game: GameModel; actor: SteamId64 | undefined }) => JSX.Element
 }
 
 // The parts of a game's page that are kept live, sent whole when a client opens the page and as
@@ -88,7 +85,6 @@ export function gamePageParts(game: GameModel): GamePagePart[] {
           : undefined,
       changed: (before, after) =>
         before.state !== after.state || !isEqual(before.gameServer, after.gameServer),
-      page: async ({ game, actor }) => ((await isAdmin(actor)) ? await AdminToolbox({ game }) : ''),
     },
     {
       key: 'events',
@@ -100,13 +96,8 @@ export function gamePageParts(game: GameModel): GamePagePart[] {
             .slice(before.events.length)
             .map(async event => await GameEventList.append({ game: after, event })),
         ),
-      page: ({ game }) => GameEventList({ game }),
     },
   ]
-}
-
-async function isAdmin(actor: SteamId64 | undefined) {
-  return !!actor && (await players.bySteamId(actor, ['roles'])).roles.includes(PlayerRole.admin)
 }
 
 function slotChanged(before: GameSlotModel | undefined, after: GameSlotModel) {

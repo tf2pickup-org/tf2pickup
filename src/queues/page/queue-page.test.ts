@@ -320,7 +320,7 @@ describe('queuePage.render', () => {
         'queue-current-player-count',
         'set-title',
         'is-in-queue',
-        'map-vote-selection',
+        'map-vote',
         'substitution-requests',
         'online-player-count',
         'queue-header-online-count',
