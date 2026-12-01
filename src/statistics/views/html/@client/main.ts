@@ -1,4 +1,26 @@
-import { Chart, type ChartData } from 'chart.js/auto'
+import {
+  ArcElement,
+  BarController,
+  BarElement,
+  CategoryScale,
+  Chart,
+  Legend,
+  LinearScale,
+  PieController,
+  Tooltip,
+  type ChartData,
+} from 'chart.js'
+
+Chart.register(
+  PieController,
+  ArcElement,
+  BarController,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Legend,
+  Tooltip,
+)
 
 export function makePlayedMapsCountChart(element: HTMLCanvasElement, data: ChartData<'pie'>) {
   new Chart(element, {

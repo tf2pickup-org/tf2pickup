@@ -1,4 +1,24 @@
-import { Chart, type ChartConfiguration } from 'chart.js/auto'
+import {
+  CategoryScale,
+  Chart,
+  Legend,
+  LinearScale,
+  LineController,
+  LineElement,
+  PointElement,
+  Tooltip,
+  type ChartConfiguration,
+} from 'chart.js'
+
+Chart.register(
+  LineController,
+  LineElement,
+  PointElement,
+  CategoryScale,
+  LinearScale,
+  Legend,
+  Tooltip,
+)
 
 export interface EloDataPoint {
   gameNumber: number
