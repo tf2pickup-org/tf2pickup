@@ -7,8 +7,15 @@ import { GameState, type GameModel } from '../../database/models/game.model'
 import { PlayerConnectionStatus, SlotStatus } from '../../database/models/game-slot.model'
 import { GameEventType } from '../../database/models/game-event.model'
 
+const findOne = vi.hoisted(() => vi.fn())
+const logsLink = vi.hoisted(() =>
+  vi.fn(
+    (props: { game: { logsUrl?: string } }): string | Promise<string> =>
+      `<div id="logs" data-url="${props.game.logsUrl ?? ''}"></div>`,
+  ),
+)
 vi.mock('../../logger', () => ({ logger: { error: vi.fn() } }))
-vi.mock('../../database/collections', () => ({ collections: {} }))
+vi.mock('../../database/collections', () => ({ collections: { games: { findOne } } }))
 vi.mock('../../otel', () => ({
   meter: {
     createCounter: () => ({ add: vi.fn() }),
@@ -22,35 +29,37 @@ vi.mock('../../players', () => ({
   },
 }))
 
-// each view renders just the element it targets
+// each view renders just an element named after the part it belongs to
 vi.mock('../views/html/connect-info', () => ({
   ConnectInfo: () => '<div id="connect-info"></div>',
 }))
 vi.mock('../views/html/game-slot', () => ({
-  GameSlot: (props: { slot: { id: string } }) => `<div id="game-slot-${props.slot.id}"></div>`,
+  GameSlot: (props: { slot: { id: string } }) => `<div id="slot-${props.slot.id}"></div>`,
 }))
 vi.mock('../views/html/game-state-indicator', () => ({
-  GameStateIndicator: () => '<div id="game-state"></div>',
+  GameStateIndicator: () => '<div id="state"></div>',
 }))
 vi.mock('../views/html/game-score', () => ({
   GameScore: (props: { team: string }) => `<div id="score-${props.team}"></div>`,
 }))
-vi.mock('../views/html/logs-link', () => ({ LogsLink: () => '<div id="logs-link"></div>' }))
-vi.mock('../views/html/demo-link', () => ({ DemoLink: () => '<div id="demo-link"></div>' }))
+vi.mock('../views/html/logs-link', () => ({ LogsLink: logsLink }))
+vi.mock('../views/html/demo-link', () => ({ DemoLink: () => '<div id="demo"></div>' }))
 vi.mock('../views/html/game-event-list', () => ({
   GameEventList: {
+    replace: () => '<div id="events"></div>',
     append: (props: { event: { at: Date } }) =>
-      `<div id="event-${props.event.at.getTime()}"></div>`,
+      `<div id="events" data-at="${props.event.at.getTime()}"></div>`,
   },
 }))
 vi.mock('../views/html/admin-toolbox', () => ({
   AdminToolbox: {
-    rconConnect: () => '<div id="rcon-connect"></div>',
-    gameControlButtons: () => '<div id="game-control-buttons"></div>',
+    rconConnect: () => '<div id="admin-toolbox" data-rcon></div>',
+    gameControlButtons: () => '<div id="admin-toolbox" data-buttons></div>',
   },
 }))
 
 import { Gateway } from '../../websocket/gateway'
+import { gamePageParts } from './game-page-parts'
 import { gamePage } from '.'
 
 const alice = '76561198000000001' as SteamId64
@@ -86,6 +95,7 @@ function withSlot(base: GameModel, index: number, change: object): GameModel {
 
 let clients: Set<AppWebSocket>
 let gateway: Gateway
+let stored: GameModel
 
 function connect(currentUrl: string, steamId?: SteamId64) {
   const socket = {
@@ -99,16 +109,112 @@ function connect(currentUrl: string, steamId?: SteamId64) {
   return socket
 }
 
+function messages(socket: AppWebSocket) {
+  return vi.mocked(socket.send).mock.calls.map(([msg]) => String(msg))
+}
+
+// the element ids the socket received
 async function received(socket: AppWebSocket) {
   await new Promise(resolve => setImmediate(resolve))
-  return vi
-    .mocked(socket.send)
-    .mock.calls.flatMap(([msg]) => [...String(msg).matchAll(/id="([^"]+)"/g)].map(m => m[1]))
+  return messages(socket).flatMap(msg => [...msg.matchAll(/id="([^"]+)"/g)].map(m => m[1]))
 }
+
+const keys = (game: GameModel) => gamePageParts(game).map(({ key }) => key)
 
 beforeEach(() => {
   clients = new Set()
   gateway = new Gateway({ websocketServer: { clients } } as unknown as FastifyInstance)
+  stored = game({ events: [{ at: new Date(1), event: GameEventType.gameCreated }] as never })
+  findOne.mockReset()
+  findOne.mockImplementation(({ number }: { number: number }) =>
+    Promise.resolve(number === stored.number ? stored : null),
+  )
+})
+
+describe('gamePageParts', () => {
+  it('are each sent when a client opens the page and after a change touching them', async () => {
+    const opening = connect('/games/10', admin)
+    await gamePage.render(gateway, opening)
+    expect(new Set(await received(opening))).toEqual(new Set(keys(stored)))
+
+    const watching = connect('/games/10', admin)
+    gamePage.sync(gateway, stored, {
+      ...stored,
+      state: GameState.ended,
+      score: { blu: 1, red: 2 },
+      logsUrl: 'https://logs.tf/1',
+      demoUrl: 'https://demos.tf/1',
+      events: [...stored.events, { at: new Date(2), event: GameEventType.gameEnded }] as never,
+    })
+    expect(new Set(await received(watching))).toEqual(new Set(keys(stored)))
+  })
+})
+
+describe('gamePage.render', () => {
+  it('sends every part but the admin toolbox, tagged for the page', async () => {
+    const socket = connect('/games/10')
+
+    await gamePage.render(gateway, socket)
+
+    expect(findOne).toHaveBeenCalledWith({ number: 10 })
+    expect((await received(socket)).sort()).toEqual(
+      keys(stored)
+        .filter(key => key !== 'admin-toolbox')
+        .sort(),
+    )
+    expect(messages(socket).every(msg => msg.startsWith('<!--page:1-->'))).toBe(true)
+  })
+
+  it('sends the admin toolbox to admins', async () => {
+    const socket = connect('/games/10', admin)
+
+    await gamePage.render(gateway, socket)
+
+    expect(await received(socket)).toContain('admin-toolbox')
+  })
+
+  it('drops its parts once the client has moved on to another page', async () => {
+    const socket = connect('/games/10')
+
+    const rendering = gamePage.render(gateway, socket)
+    socket.page = 2
+    await rendering
+
+    expect(await received(socket)).toEqual([])
+  })
+
+  it('does not overwrite a part synced while it renders', async () => {
+    const socket = connect('/games/10')
+    const { promise, resolve } = Promise.withResolvers<string>()
+    logsLink.mockReturnValueOnce(promise)
+
+    await gamePage.render(gateway, socket)
+    gamePage.sync(gateway, stored, { ...stored, logsUrl: 'https://logs.tf/1' })
+    await received(socket)
+    resolve('<div id="logs" data-url="stale"></div>')
+
+    await received(socket)
+    expect(messages(socket).filter(msg => msg.includes('id="logs"'))).toEqual([
+      '<!--page:1--><div id="logs" data-url="https://logs.tf/1"></div>',
+    ])
+  })
+
+  it.each(['/', '/q/6v6', '/games', '/games/10/og-image.png'])('sends nothing on %s', async url => {
+    const socket = connect(url)
+
+    await gamePage.render(gateway, socket)
+
+    expect(findOne).not.toHaveBeenCalled()
+    expect(await received(socket)).toEqual([])
+  })
+
+  it('sends nothing for an unknown game', async () => {
+    const socket = connect('/games/11')
+
+    await gamePage.render(gateway, socket)
+
+    expect(await received(socket)).toEqual([])
+  })
 })
 
 describe('gamePage.sync', () => {
@@ -120,15 +226,10 @@ describe('gamePage.sync', () => {
 
     gamePage.sync(gateway, before, { ...before, state: GameState.ended })
 
-    const parts = [
-      'game-state',
-      'game-slot-blu-soldier-0',
-      'game-slot-red-soldier-0',
-      'connect-info',
-    ]
+    const parts = ['state', 'slot-blu-soldier-0', 'slot-red-soldier-0', 'connect-info']
     expect((await received(viewer)).sort()).toEqual([...parts].sort())
     expect((await received(adminViewer)).sort()).toEqual(
-      [...parts, 'rcon-connect', 'game-control-buttons'].sort(),
+      [...parts, 'admin-toolbox', 'admin-toolbox'].sort(),
     )
     expect(await received(elsewhere)).toEqual([])
   })
@@ -144,8 +245,8 @@ describe('gamePage.sync', () => {
       withSlot(before, 0, { connectionStatus: PlayerConnectionStatus.connected }),
     )
 
-    expect(await received(aliceViewer)).toEqual(['game-slot-blu-soldier-0', 'connect-info'])
-    expect(await received(bobViewer)).toEqual(['game-slot-blu-soldier-0'])
+    expect(await received(aliceViewer)).toEqual(['slot-blu-soldier-0', 'connect-info'])
+    expect(await received(bobViewer)).toEqual(['slot-blu-soldier-0'])
   })
 
   it('re-renders the connect info for the player whose slot changed only', async () => {
@@ -177,8 +278,8 @@ describe('gamePage.sync', () => {
 
     gamePage.sync(gateway, before, withSlot(before, 0, { player: replacement }))
 
-    expect(await received(aliceViewer)).toEqual(['game-slot-blu-soldier-0', 'connect-info'])
-    expect(await received(replacementViewer)).toEqual(['game-slot-blu-soldier-0', 'connect-info'])
+    expect(await received(aliceViewer)).toEqual(['slot-blu-soldier-0', 'connect-info'])
+    expect(await received(replacementViewer)).toEqual(['slot-blu-soldier-0', 'connect-info'])
   })
 
   it('appends new events in order', async () => {
@@ -196,6 +297,9 @@ describe('gamePage.sync', () => {
       ] as never,
     })
 
-    expect(await received(viewer)).toEqual(['event-2', 'event-3'])
+    await received(viewer)
+    expect(
+      messages(viewer).flatMap(msg => [...msg.matchAll(/data-at="(\d+)"/g)].map(m => m[1])),
+    ).toEqual(['2', '3'])
   })
 })

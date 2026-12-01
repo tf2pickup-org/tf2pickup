@@ -196,6 +196,8 @@ interface Filters {
   authenticated?: boolean
   players?: Set<SteamId64>
   urls?: Set<string>
+  // one client, for as long as it stays on the page it was on when addressed
+  socket?: { socket: AppWebSocket; page: number | undefined }
 }
 type UserFilters =
   | { authenticated: boolean }
@@ -203,6 +205,7 @@ type UserFilters =
   | { players: SteamId64[] }
   | { url: string }
   | { urls: string[] }
+  | { socket: AppWebSocket }
 
 function mergeFilters(base: Filters, additional: UserFilters) {
   if ('authenticated' in additional) {
@@ -228,6 +231,10 @@ function mergeFilters(base: Filters, additional: UserFilters) {
     base.urls ??= new Set()
     additional.urls.forEach(url => base.urls!.add(url))
   }
+
+  if ('socket' in additional) {
+    base.socket = { socket: additional.socket, page: additional.socket.page }
+  }
   return base
 }
 
@@ -245,7 +252,8 @@ class BroadcastOperator {
     const recipients = this.sockets()
     for (const socket of recipients) {
       // lets the client drop messages addressed to a page it has already left
-      void send(socket, message, this.filters.urls ? pageTag(socket) : '', options.key)
+      const pageScoped = !!this.filters.urls || !!this.filters.socket
+      void send(socket, message, pageScoped ? pageTag(socket) : '', options.key)
     }
     broadcastRecipients.record(recipients.length)
   }
@@ -257,6 +265,11 @@ class BroadcastOperator {
 
   private sockets() {
     return [...(this.app.websocketServer.clients as Set<AppWebSocket>)].filter(socket => {
+      const { socket: only } = this.filters
+      if (only && (socket !== only.socket || socket.page !== only.page)) {
+        return false
+      }
+
       if (
         'authenticated' in this.filters &&
         Boolean(socket.player) !== this.filters.authenticated

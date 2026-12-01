@@ -28,39 +28,58 @@ export async function captainQueueParts(queue: QueueModel, parts: QueueParts): P
 
     if (pool) {
       fragments.push(
-        () => CaptainCounters({ queue, view }),
-        () => CaptainReadyStatus({ view }),
-        async ({ actor }) => CaptainPool.volunteers({ queue, view, actor: await actor() }),
-        ...captainRoles(queue.gamemode).map(
-          (role): Fragment =>
-            async ({ actor }) =>
-              CaptainPool.roleColumn({ queue, view, role, actor: await actor() }),
-        ),
+        { key: 'captain-counters', render: () => CaptainCounters({ queue, view }) },
+        { key: 'captain-ready-status', render: () => CaptainReadyStatus({ view }) },
+        {
+          key: 'captain-volunteers',
+          render: async ({ actor }) =>
+            CaptainPool.volunteers({ queue, view, actor: await actor() }),
+        },
+        ...captainRoles(queue.gamemode).map((role): Fragment => ({
+          key: `captain-role-${role.gameClass}-${role.name}`,
+          render: async ({ actor }) =>
+            CaptainPool.roleColumn({ queue, view, role, actor: await actor() }),
+        })),
       )
     }
 
     if (toolbar) {
       // the toolbar holds the pre-ready button, so an update touching it re-renders it whole
-      fragments.push(({ steamId }) => CaptainActions({ view, viewer: steamId }))
+      fragments.push({
+        key: 'captain-actions',
+        render: ({ steamId }) => CaptainActions({ view, viewer: steamId }),
+      })
     }
 
     if (draft) {
       fragments.push(
-        ({ steamId }) => CaptainDraft({ queue, view, viewer: steamId }),
-        ({ steamId }) => CaptainDraft.nextGame({ view, viewer: steamId }),
+        {
+          key: 'captain-draft',
+          render: ({ steamId }) => CaptainDraft({ queue, view, viewer: steamId }),
+        },
+        {
+          key: 'captain-next-game',
+          render: ({ steamId }) => CaptainDraft.nextGame({ view, viewer: steamId }),
+        },
       )
     }
   }
 
   if (parts.counts) {
     const title = await SetTitle({ queue })
-    fragments.push(() => title)
+    fragments.push({ key: 'set-title', render: () => title })
   }
 
   if (parts.membership) {
     fragments.push(
-      ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
-      ({ steamId }) => QueueSwitcher({ active: queue, actor: steamId }),
+      {
+        key: 'is-in-queue',
+        render: ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
+      },
+      {
+        key: 'queue-switcher',
+        render: ({ steamId }) => QueueSwitcher({ active: queue, actor: steamId }),
+      },
     )
   }
 

@@ -21,21 +21,21 @@ export interface SharedParts {
 // What every queue page shows, whichever queue it is for.
 export function sharedParts(parts: SharedParts): Fragment[] {
   const fragments: Fragment[] = []
-  const once =
-    (html: JSX.Element): Fragment =>
-    () =>
-      html
+  const once = (key: string, html: JSX.Element): Fragment => ({ key, render: () => html })
 
   if (parts.substitutionRequests) {
-    fragments.push(once(SubstitutionRequests()))
+    fragments.push(once('substitution-requests', SubstitutionRequests()))
   }
 
   if (parts.onlinePlayers) {
-    fragments.push(once(OnlinePlayerCount.updates()), once(OnlinePlayerList()))
+    fragments.push(
+      once('online-player-count', OnlinePlayerCount.updates()),
+      once('online-player-list', OnlinePlayerList()),
+    )
   }
 
   if (parts.streams) {
-    fragments.push(once(StreamList()))
+    fragments.push(once('stream-list', StreamList()))
   }
 
   const { chat } = parts
@@ -47,17 +47,24 @@ export function sharedParts(parts: SharedParts): Fragment[] {
         : 'append' in chat
           ? ChatMessages.append({ message: chat.append })
           : ChatMessages.remove(chat.remove)
-    fragments.push(({ steamId }) => steamId !== undefined && html)
+    const render: Fragment['render'] = ({ steamId }) => steamId !== undefined && html
+    // appended and removed messages never supersede one another
+    fragments.push(chat === 'all' ? { key: 'chat-messages', render } : { render })
   }
 
   if (parts.runningGame) {
-    fragments.push(async ({ steamId, actor }) =>
-      steamId ? RunningGameSnackbar({ gameNumber: (await actor())?.activeGame }) : undefined,
-    )
+    fragments.push({
+      key: 'running-game-snackbar',
+      render: async ({ steamId, actor }) =>
+        steamId ? RunningGameSnackbar({ gameNumber: (await actor())?.activeGame }) : undefined,
+    })
   }
 
   if (parts.banAlerts) {
-    fragments.push(({ steamId }) => (steamId ? BanAlerts({ actor: steamId }) : undefined))
+    fragments.push({
+      key: 'ban-alerts',
+      render: ({ steamId }) => (steamId ? BanAlerts({ actor: steamId }) : undefined),
+    })
   }
 
   return fragments

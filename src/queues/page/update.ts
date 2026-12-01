@@ -16,11 +16,19 @@ export async function update(
   options: { players?: SteamId64[] } = {},
 ) {
   const queue = await get(queueId)
-  sendToPages(gateway, [queuePageUrl(queue.slug)], await queueParts(queue, parts), options.players)
+  sendToPages(
+    gateway.to({ url: queuePageUrl(queue.slug) }),
+    await queueParts(queue, parts),
+    options.players,
+  )
 
   if (parts.counts) {
     // every queue page shows this queue's count in the switcher
     const count = QueueSwitcher.count({ queue })
-    sendToPages(gateway, await pageUrls(), [() => count], options.players)
+    sendToPages(
+      gateway.to({ urls: await pageUrls() }),
+      [{ key: `queue-switcher-count-${queue.slug}`, render: () => count }],
+      options.players,
+    )
   }
 }

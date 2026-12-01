@@ -10,13 +10,13 @@ export default fp(async app => {
   app.gateway.on(
     'ready',
     safe(async socket => {
-      await gamePage.render(socket)
+      await gamePage.render(app.gateway, socket)
     }),
   )
   app.gateway.on(
     'navigated',
     safe(async socket => {
-      await gamePage.render(socket)
+      await gamePage.render(app.gateway, socket)
     }),
   )
 

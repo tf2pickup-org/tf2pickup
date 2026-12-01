@@ -17,13 +17,13 @@ export default fp(
     app.gateway.on(
       'ready',
       safe(async socket => {
-        await queuePage.render(socket)
+        await queuePage.render(app.gateway, socket)
       }),
     )
     app.gateway.on(
       'navigated',
       safe(async (socket, _url, previousUrl) => {
-        await queuePage.render(socket, previousUrl)
+        await queuePage.render(app.gateway, socket, previousUrl)
       }),
     )
 
