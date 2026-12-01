@@ -1,0 +1,522 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`trackMatch > replays the recorded game logs 1`] = `
+{
+  "cp_gullywash_4072522.log": {
+    "events": [
+      {
+        "event": "game started",
+      },
+      {
+        "captures": {
+          "blu": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            3,
+            4,
+          ],
+          "red": [
+            2,
+            1,
+            2,
+            1,
+            2,
+            1,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 704980,
+        "score": {
+          "blu": 1,
+          "red": 0,
+        },
+        "winner": "blu",
+      },
+      {
+        "captures": {
+          "blu": [],
+          "red": [
+            2,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 172840,
+        "score": {
+          "blu": 1,
+          "red": 1,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [],
+          "red": [
+            2,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 97880,
+        "score": {
+          "blu": 1,
+          "red": 2,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [],
+          "red": [
+            2,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 136330,
+        "score": {
+          "blu": 1,
+          "red": 3,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [
+            1,
+            2,
+            3,
+            4,
+          ],
+          "red": [
+            2,
+            1,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 291630,
+        "score": {
+          "blu": 2,
+          "red": 3,
+        },
+        "winner": "blu",
+      },
+      {
+        "event": "game ended",
+      },
+    ],
+    "logsUrl": undefined,
+    "score": {
+      "blu": 2,
+      "red": 3,
+    },
+    "state": "ended",
+  },
+  "cp_process_4084159.log": {
+    "events": [
+      {
+        "event": "game started",
+      },
+      {
+        "captures": {
+          "blu": [],
+          "red": [
+            2,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 243810,
+        "score": {
+          "blu": 0,
+          "red": 1,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [
+            2,
+            1,
+          ],
+          "red": [
+            2,
+            1,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 300150,
+        "score": {
+          "blu": 0,
+          "red": 2,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [],
+          "red": [
+            2,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 80360,
+        "score": {
+          "blu": 0,
+          "red": 3,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [],
+          "red": [
+            2,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 83670,
+        "score": {
+          "blu": 0,
+          "red": 4,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [
+            2,
+            3,
+            4,
+          ],
+          "red": [],
+        },
+        "event": "round ended",
+        "lengthMs": 74110,
+        "score": {
+          "blu": 1,
+          "red": 4,
+        },
+        "winner": "blu",
+      },
+      {
+        "captures": {
+          "blu": [
+            2,
+          ],
+          "red": [
+            2,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 266690,
+        "score": {
+          "blu": 1,
+          "red": 5,
+        },
+        "winner": "red",
+      },
+      {
+        "event": "game ended",
+      },
+    ],
+    "logsUrl": undefined,
+    "score": {
+      "blu": 1,
+      "red": 5,
+    },
+    "state": "ended",
+  },
+  "cp_snakewater_4056794.log": {
+    "events": [
+      {
+        "event": "game started",
+      },
+      {
+        "captures": {
+          "blu": [
+            2,
+            3,
+            4,
+          ],
+          "red": [],
+        },
+        "event": "round ended",
+        "lengthMs": 113360,
+        "score": {
+          "blu": 1,
+          "red": 0,
+        },
+        "winner": "blu",
+      },
+      {
+        "captures": {
+          "blu": [],
+          "red": [
+            2,
+            1,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 110820,
+        "score": {
+          "blu": 1,
+          "red": 1,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [
+            2,
+            1,
+          ],
+          "red": [
+            2,
+            1,
+            1,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 184090,
+        "score": {
+          "blu": 2,
+          "red": 1,
+        },
+        "winner": "blu",
+      },
+      {
+        "event": "game ended",
+      },
+    ],
+    "logsUrl": undefined,
+    "score": {
+      "blu": 2,
+      "red": 1,
+    },
+    "state": "ended",
+  },
+  "cp_steel_4064166.log": {
+    "events": [
+      {
+        "event": "game started",
+      },
+      {
+        "captures": {
+          "blu": [
+            0,
+            1,
+            2,
+            3,
+            4,
+          ],
+          "red": [],
+        },
+        "event": "round ended",
+        "lengthMs": 356730,
+        "score": {
+          "blu": 5,
+          "red": 0,
+        },
+        "winner": "blu",
+      },
+      {
+        "event": "teams swapped",
+      },
+      {
+        "captures": {
+          "blu": [
+            0,
+            1,
+            2,
+            3,
+          ],
+          "red": [],
+        },
+        "event": "round ended",
+        "lengthMs": 356040,
+        "score": {
+          "blu": 4,
+          "red": 5,
+        },
+        "winner": "red",
+      },
+      {
+        "event": "game ended",
+      },
+    ],
+    "logsUrl": undefined,
+    "score": {
+      "blu": 0,
+      "red": 1,
+    },
+    "state": "ended",
+  },
+  "koth_product_4072544.log": {
+    "events": [
+      {
+        "event": "game started",
+      },
+      {
+        "captures": {
+          "blu": [
+            0,
+            0,
+            0,
+          ],
+          "red": [
+            0,
+            0,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 319120,
+        "score": {
+          "blu": 1,
+          "red": 0,
+        },
+        "winner": "blu",
+      },
+      {
+        "captures": {
+          "blu": [
+            0,
+            0,
+          ],
+          "red": [
+            0,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 347790,
+        "score": {
+          "blu": 1,
+          "red": 1,
+        },
+        "winner": "red",
+      },
+      {
+        "captures": {
+          "blu": [
+            0,
+            0,
+          ],
+          "red": [
+            0,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 315810,
+        "score": {
+          "blu": 2,
+          "red": 1,
+        },
+        "winner": "blu",
+      },
+      {
+        "captures": {
+          "blu": [
+            0,
+            0,
+          ],
+          "red": [
+            0,
+            0,
+            0,
+          ],
+        },
+        "event": "round ended",
+        "lengthMs": 313470,
+        "score": {
+          "blu": 2,
+          "red": 2,
+        },
+        "winner": "red",
+      },
+      {
+        "event": "game ended",
+      },
+    ],
+    "logsUrl": undefined,
+    "score": {
+      "blu": 2,
+      "red": 2,
+    },
+    "state": "ended",
+  },
+  "pl_upward_4071167.log": {
+    "events": [
+      {
+        "event": "game started",
+      },
+      {
+        "captures": {
+          "blu": [
+            0,
+            1,
+            2,
+            3,
+          ],
+          "red": [],
+        },
+        "event": "round ended",
+        "lengthMs": 414990,
+        "score": {
+          "blu": 4,
+          "red": 0,
+        },
+        "winner": "blu",
+      },
+      {
+        "event": "teams swapped",
+      },
+      {
+        "captures": {
+          "blu": [
+            0,
+            1,
+            2,
+          ],
+          "red": [],
+        },
+        "event": "round ended",
+        "lengthMs": 346850,
+        "score": {
+          "blu": 4,
+          "red": 4,
+        },
+        "winner": "blu",
+      },
+      {
+        "event": "game ended",
+      },
+    ],
+    "logsUrl": undefined,
+    "score": {
+      "blu": 1,
+      "red": 0,
+    },
+    "state": "ended",
+  },
+}
+`;
