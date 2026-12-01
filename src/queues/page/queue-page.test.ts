@@ -320,7 +320,6 @@ describe('queuePage.render', () => {
         'queue-current-player-count',
         'set-title',
         'is-in-queue',
-        'map-vote',
         'substitution-requests',
         'online-player-count',
         'queue-header-online-count',
@@ -346,10 +345,18 @@ describe('queuePage.render', () => {
     db.state = QueueState.ready
     db.slots[0]!.ready = false
     const socket = connect('/q/6v6', alice)
+    const otherTab = connect('/games/1', alice)
 
     await queuePage.render(gateway, socket)
 
     expect(await received(socket)).toContain('ready-up-dialog')
+    expect(
+      vi
+        .mocked(socket.send)
+        .mock.calls.map(([msg]) => String(msg))
+        .find(msg => msg.includes('ready-up-dialog')),
+    ).not.toMatch(/^<!--page:/)
+    expect(await received(otherTab)).toEqual([])
   })
 
   it.each([false, true])('reconnects a captain member with ready=%s', async ready => {

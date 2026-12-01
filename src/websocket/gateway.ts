@@ -320,6 +320,11 @@ export class Gateway extends EventEmitter implements Broadcaster {
     broadcastRecipients.record(recipients)
   }
 
+  // one client wherever it is, unlike a page-scoped `to({ socket })`
+  sendTo(socket: AppWebSocket, message: MessageFn, options: { key?: string } = {}) {
+    void send(socket, message, '', options.key)
+  }
+
   to(filter: UserFilters): BroadcastOperator {
     return new BroadcastOperator(this.app, mergeFilters({}, filter))
   }

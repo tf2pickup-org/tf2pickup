@@ -19,13 +19,12 @@ export async function render(gateway: Gateway, socket: AppWebSocket, previousUrl
     return
   }
 
-  // a preloaded queue page may be stale on who is in the queue and on the map vote
+  // a preloaded queue page may be stale on who is in the queue
   const fragments = await queueParts(queue, {
     slots: 'all',
     counts: true,
     preReady: true,
     isInQueue: true,
-    mapVote: true,
   })
   if (!(await queuePageUrl.queue(previousUrl))) {
     fragments.push(
@@ -45,9 +44,9 @@ export async function render(gateway: Gateway, socket: AppWebSocket, previousUrl
   if (steamId && (await getState(queue._id)) === QueueState.ready) {
     const member = await membership(steamId)
     if (member?.queue.equals(queue._id) && !member.ready) {
-      gateway
-        .to({ player: steamId })
-        .send(() => ReadyUpDialog.show(steamId, queue._id), { key: 'ready-up-dialog' })
+      gateway.sendTo(socket, () => ReadyUpDialog.show(steamId, queue._id), {
+        key: 'ready-up-dialog',
+      })
     }
   }
 }
