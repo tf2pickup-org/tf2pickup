@@ -48,9 +48,11 @@ vi.mock('../logs-tf/schedule-upload-logs', () => ({ scheduleUploadLogs: vi.fn() 
 vi.mock('./game-log-sink', () => ({
   gameLogSink: {
     push: vi.fn(({ payload }: { payload: string }) => store.log.push(`raw: ${payload}`)),
+    clear: vi.fn(() => store.log.push('raw cleared')),
   },
 }))
 vi.mock('../logger', () => ({ logger: { info: vi.fn(), error: vi.fn() } }))
+vi.mock('../utils/log-error', () => ({ logError: vi.fn() }))
 
 vi.mock('./update', () => ({
   update: vi.fn(
@@ -78,16 +80,16 @@ vi.mock('./lifecycle', () => {
       return
     }
     Object.assign(store.game, set)
-    store.game.events.push({ event: name })
     store.log.push(name)
+    return store.game
   }
   return {
     gameLifecycle: {
       start: vi.fn(
-        transition('game started', 'launching', { state: 'started', score: { blu: 0, red: 0 } }),
+        transition('start', 'launching', { state: 'started', score: { blu: 0, red: 0 } }),
       ),
-      restart: vi.fn(transition('game restarted', 'started', { score: { blu: 0, red: 0 } })),
-      end: vi.fn(transition('game ended', 'started', { state: 'ended' })),
+      restart: vi.fn(transition('restart', 'started', { score: { blu: 0, red: 0 } })),
+      end: vi.fn(transition('end', 'started', { state: 'ended' })),
       setConnection: vi.fn(),
     },
   }
@@ -96,6 +98,7 @@ vi.mock('./lifecycle', () => {
 import { events } from '../events'
 import { collections } from '../database/collections'
 import { scheduleUploadLogs } from '../logs-tf/schedule-upload-logs'
+import { logError } from '../utils/log-error'
 import { gameLifecycle } from './lifecycle'
 import { trackMatch } from './track-match'
 
@@ -105,7 +108,7 @@ const gameNumber = 7615
 const at = (time: string, line: string) => `07/13/2026 - ${time}: ${line}`
 const roundStart = (time: string) => at(time, 'World triggered "Round_Start"')
 const gameOver = (time: string) => at(time, 'World triggered "Game_Over" reason "x"')
-const matchLog = () => store.log.filter(entry => !entry.startsWith('raw: '))
+const matchLog = () => store.log.filter(entry => !entry.startsWith('raw'))
 const roundWon = (time: string) => [
   at(time, 'World triggered "Round_Win" (winner "Red")'),
   at(time, 'World triggered "Round_Length" (seconds "300.00")'),
@@ -137,7 +140,7 @@ describe('trackMatch', () => {
   it('applies lines in log order even when lookups resolve out of order', async () => {
     store.lookupDelay = [10, 0]
     await feed([roundStart('17:30:00'), gameOver('17:30:05')])
-    expect(matchLog()).toEqual(['game started', 'game ended'])
+    expect(matchLog()).toEqual(['start', 'end'])
   })
 
   it('does not let a round end queued before a restart bring back the old score (LB2)', async () => {
@@ -148,7 +151,7 @@ describe('trackMatch', () => {
       roundStart('17:35:10'),
       roundStart('17:35:10'),
     ])
-    expect(matchLog()).toEqual(['game started', 'round ended', 'game restarted'])
+    expect(matchLog()).toEqual(['start', 'round ended', 'restart'])
     expect(store.game.score).toEqual({ blu: 0, red: 0 })
   })
 
@@ -180,7 +183,11 @@ describe('trackMatch', () => {
     expect(store.state.has(gameNumber)).toBe(false)
   })
 
-  it('ignores a line admitted just before the game was moved to another server', async () => {
+  it.each([
+    gameOver('17:40:00'),
+    at('17:40:00', '"player<3><[U:1:12345]><>" connected, address "1.2.3.4:27005"'),
+    at('17:40:00', '"player<3><[U:1:12345]><Red>" say "hi"'),
+  ])('ignores %s admitted just before the game was moved to another server', async line => {
     await feed([roundStart('17:30:00')])
     vi.mocked(collections.games.findOne).mockImplementationOnce(async () => {
       const game = structuredClone(store.game)
@@ -188,8 +195,19 @@ describe('trackMatch', () => {
       return game as never
     })
 
-    await expect(trackMatch(logSecret, gameOver('17:40:00'))).resolves.toBe(undefined)
+    await expect(trackMatch(logSecret, line)).resolves.toBe(undefined)
     expect(gameLifecycle.end).not.toHaveBeenCalled()
+    expect(gameLifecycle.setConnection).not.toHaveBeenCalled()
+    expect(scheduleUploadLogs).not.toHaveBeenCalled()
+    expect(events.emit).not.toHaveBeenCalled()
+  })
+
+  it('ends the game on Game_Over even if scheduling the logs.tf upload fails', async () => {
+    const error = new Error('db down')
+    vi.mocked(scheduleUploadLogs).mockRejectedValueOnce(error)
+    await feed([roundStart('17:30:00'), gameOver('17:40:00')])
+    expect(store.game['state']).toBe('ended')
+    expect(logError).toHaveBeenCalledWith(error)
   })
 
   it('logs each raw line once the lines before it were applied', async () => {
@@ -206,7 +224,7 @@ describe('trackMatch', () => {
       kill,
     ])
     expect(store.log).toEqual([
-      'game started',
+      'start',
       `raw: ${roundStart('17:30:00')}`,
       ...roundWon('17:35:00')
         .slice(0, 3)
@@ -214,7 +232,8 @@ describe('trackMatch', () => {
       'round ended',
       `raw: ${roundWon('17:35:00')[3]}`,
       `raw: ${roundStart('17:35:10')}`,
-      'game restarted',
+      'restart',
+      'raw cleared',
       `raw: ${roundStart('17:35:10')}`,
       `raw: ${kill}`,
     ])
@@ -297,12 +316,13 @@ describe('trackMatch', () => {
     for (const file of (await readdir(fixtures)).sort()) {
       store.game = { number: gameNumber, logSecret, state: 'launching', events: [] }
       store.state.clear()
+      store.log = []
       const lines = (await readFile(join(fixtures, file), 'utf-8')).split('\n').filter(Boolean)
       for (const line of lines) {
         await trackMatch(logSecret, line.replace(/^L /, '').trimEnd())
       }
       results[file] = {
-        state: store.game['state'],
+        lifecycle: matchLog().filter(entry => ['start', 'restart', 'end'].includes(entry)),
         score: store.game.score,
         logsUrl: store.game['logsUrl'],
         events: store.game.events.map(event => omit(event as Record<string, unknown>, ['at'])),

@@ -41,7 +41,7 @@ type Score = Record<Tf2Team, number>
  */
 export function matchTransition(
   state: MatchState,
-  event: LogLineEvent,
+  event: Exclude<LogLineEvent, { type: 'player said' | 'invalid player' }>,
   game: { score?: GameModel['score']; events: readonly GameEventModel[] },
   now: Date,
 ): { state: MatchState; commands: MatchCommand[] } {
@@ -128,7 +128,7 @@ export function matchTransition(
       }
 
     case 'game over':
-      return { state: {}, commands: [{ type: 'end' }] }
+      return { state, commands: [{ type: 'end' }] }
 
     case 'logs uploaded':
       return { state, commands: [{ type: 'update', update: { $set: { logsUrl: event.logsUrl } } }] }
@@ -179,10 +179,6 @@ export function matchTransition(
           },
         ],
       }
-
-    case 'player said':
-    case 'invalid player':
-      return { state, commands: [] }
   }
 }
 

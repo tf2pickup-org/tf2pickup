@@ -4,6 +4,7 @@ import { collections } from '../database/collections'
 import type { GameNumber } from '../database/models/game.model'
 import { events } from '../events'
 import { logger } from '../logger'
+import { logError } from '../utils/log-error'
 import { scheduleUploadLogs } from '../logs-tf/schedule-upload-logs'
 import { decodeLogLine, type LogLineEvent } from './decode-log-line'
 import { gameLogSink } from './game-log-sink'
@@ -52,28 +53,6 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
     return undefined
   }
 
-  switch (event.type) {
-    case 'player connected':
-      events.emit('match/player:connected', {
-        gameNumber: found.number,
-        steamId: event.steamId,
-        ipAddress: event.ipAddress,
-      })
-      break
-    case 'player said':
-      events.emit('match/player:said', {
-        gameNumber: found.number,
-        steamId: event.steamId,
-        message: event.message,
-      })
-      return found.number
-    case 'invalid player':
-      return found.number
-    case 'game over':
-      await scheduleUploadLogs(found.number)
-      break
-  }
-
   return await matchTrackerMutex(found.number, async () => {
     const game = await collections.games.findOne(
       { number: found.number, logSecret },
@@ -88,6 +67,32 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
     )
     if (game === null) {
       return undefined
+    }
+
+    switch (event.type) {
+      case 'player connected':
+        events.emit('match/player:connected', {
+          gameNumber: game.number,
+          steamId: event.steamId,
+          ipAddress: event.ipAddress,
+        })
+        break
+      case 'player said':
+        events.emit('match/player:said', {
+          gameNumber: game.number,
+          steamId: event.steamId,
+          message: event.message,
+        })
+        return game.number
+      case 'invalid player':
+        return game.number
+      case 'game over':
+        try {
+          await scheduleUploadLogs(game.number)
+        } catch (error) {
+          logError(error)
+        }
+        break
     }
 
     const roundEvent = roundEvents.has(event.type)
@@ -107,7 +112,9 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
           await gameLifecycle.start(game.number)
           break
         case 'restart':
-          await gameLifecycle.restart(game.number)
+          if (await gameLifecycle.restart(game.number)) {
+            await gameLogSink.clear(logSecret)
+          }
           break
         case 'end':
           await gameLifecycle.end(game.number)

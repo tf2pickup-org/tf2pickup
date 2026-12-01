@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { matchTransition, type MatchCommand, type MatchState } from './match-transition'
-import type { LogLineEvent } from './decode-log-line'
 import { GameEventType } from '../database/models/game-event.model'
 import { PlayerConnectionStatus } from '../database/models/game-slot.model'
 import type { GameModel } from '../database/models/game.model'
@@ -9,6 +8,7 @@ import { Tf2Team } from '../shared/types/tf2-team'
 
 const now = new Date('2026-12-01T12:00:00Z')
 
+type LogLineEvent = Parameters<typeof matchTransition>[1]
 type Game = Parameters<typeof matchTransition>[2]
 
 function play(events: LogLineEvent[], game: Game = { score: { blu: 0, red: 0 }, events: [] }) {
@@ -208,17 +208,15 @@ describe('matchTransition', () => {
           captures: { blu: [0], red: [] },
         }),
         { type: 'game over' },
-        roundStart('2026-06-13T23:40:00'),
       ])
       expect(commands).not.toContainEqual(teamsSwapped)
     })
   })
 
   describe('game over', () => {
-    it('ends the game and clears the state', () => {
-      const { commands, state } = play([roundStart('2026-07-13T17:30:00'), { type: 'game over' }])
+    it('ends the game', () => {
+      const { commands } = play([roundStart('2026-07-13T17:30:00'), { type: 'game over' }])
       expect(commands).toContainEqual({ type: 'end' })
-      expect(state).toEqual({})
     })
   })
 

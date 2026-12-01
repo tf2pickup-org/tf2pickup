@@ -5,9 +5,6 @@ exports[`trackMatch > replays the recorded game logs 1`] = `
   "cp_gullywash_4072522.log": {
     "events": [
       {
-        "event": "game started",
-      },
-      {
         "captures": {
           "blu": [
             1,
@@ -108,22 +105,19 @@ exports[`trackMatch > replays the recorded game logs 1`] = `
         },
         "winner": "blu",
       },
-      {
-        "event": "game ended",
-      },
+    ],
+    "lifecycle": [
+      "start",
+      "end",
     ],
     "logsUrl": undefined,
     "score": {
       "blu": 2,
       "red": 3,
     },
-    "state": "ended",
   },
   "cp_process_4084159.log": {
     "events": [
-      {
-        "event": "game started",
-      },
       {
         "captures": {
           "blu": [],
@@ -232,22 +226,19 @@ exports[`trackMatch > replays the recorded game logs 1`] = `
         },
         "winner": "red",
       },
-      {
-        "event": "game ended",
-      },
+    ],
+    "lifecycle": [
+      "start",
+      "end",
     ],
     "logsUrl": undefined,
     "score": {
       "blu": 1,
       "red": 5,
     },
-    "state": "ended",
   },
   "cp_snakewater_4056794.log": {
     "events": [
-      {
-        "event": "game started",
-      },
       {
         "captures": {
           "blu": [
@@ -307,22 +298,19 @@ exports[`trackMatch > replays the recorded game logs 1`] = `
         },
         "winner": "blu",
       },
-      {
-        "event": "game ended",
-      },
+    ],
+    "lifecycle": [
+      "start",
+      "end",
     ],
     "logsUrl": undefined,
     "score": {
       "blu": 2,
       "red": 1,
     },
-    "state": "ended",
   },
   "cp_steel_4064166.log": {
     "events": [
-      {
-        "event": "game started",
-      },
       {
         "captures": {
           "blu": [
@@ -363,22 +351,19 @@ exports[`trackMatch > replays the recorded game logs 1`] = `
         },
         "winner": "red",
       },
-      {
-        "event": "game ended",
-      },
+    ],
+    "lifecycle": [
+      "start",
+      "end",
     ],
     "logsUrl": undefined,
     "score": {
       "blu": 0,
       "red": 1,
     },
-    "state": "ended",
   },
   "koth_product_4072544.log": {
     "events": [
-      {
-        "event": "game started",
-      },
       {
         "captures": {
           "blu": [
@@ -458,22 +443,19 @@ exports[`trackMatch > replays the recorded game logs 1`] = `
         },
         "winner": "red",
       },
-      {
-        "event": "game ended",
-      },
+    ],
+    "lifecycle": [
+      "start",
+      "end",
     ],
     "logsUrl": undefined,
     "score": {
       "blu": 2,
       "red": 2,
     },
-    "state": "ended",
   },
   "pl_upward_4071167.log": {
     "events": [
-      {
-        "event": "game started",
-      },
       {
         "captures": {
           "blu": [
@@ -512,16 +494,16 @@ exports[`trackMatch > replays the recorded game logs 1`] = `
         },
         "winner": "blu",
       },
-      {
-        "event": "game ended",
-      },
+    ],
+    "lifecycle": [
+      "start",
+      "end",
     ],
     "logsUrl": undefined,
     "score": {
       "blu": 1,
       "red": 0,
     },
-    "state": "ended",
   },
 }
 `;
