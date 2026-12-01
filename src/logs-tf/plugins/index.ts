@@ -8,7 +8,7 @@ import { collections } from '../../database/collections'
 import { uploadLogs } from '../upload-logs'
 import { extractLogId } from '../extract-log-id'
 import { fetchLog, LogsTfRateLimitError } from '../fetch-log'
-import { GameState, type GameNumber } from '../../database/models/game.model'
+import type { GameNumber } from '../../database/models/game.model'
 import { environment } from '../../environment'
 import { tasks } from '../../tasks'
 import { games } from '../../games'
@@ -23,21 +23,6 @@ export default fp(
       logger.warn('logs.tf API key is missing, logs.tf integration disabled')
       return
     }
-
-    events.on('game:ended', async ({ game }) => {
-      if (game.state !== GameState.ended) {
-        return
-      }
-
-      if ((await configuration.get('games.logs_tf_upload_method')) !== LogsTfUploadMethod.backend) {
-        logger.debug(`logs.tf upload method is not backend, skipping`)
-        return
-      }
-
-      await tasks.schedule('logsTf:uploadLogs', secondsToMilliseconds(5), {
-        gameNumber: game.number,
-      })
-    })
 
     events.on('game:updated', async ({ before, after }) => {
       if (!after.logsUrl || after.logsUrl === before.logsUrl) {
@@ -72,7 +57,17 @@ tasks.register('logsTf:fetchLog', async ({ gameNumber, logId }) => {
   }
 })
 
+// scheduled by the match tracker on Game_Over
 tasks.register('logsTf:uploadLogs', async ({ gameNumber }) => {
+  if (!environment.LOGS_TF_API_KEY) {
+    return
+  }
+
+  if ((await configuration.get('games.logs_tf_upload_method')) !== LogsTfUploadMethod.backend) {
+    logger.debug(`logs.tf upload method is not backend, skipping`)
+    return
+  }
+
   const { logFile, map } = await getGameLogs(gameNumber)
 
   logger.info({ gameNumber }, 'uploading logs to logs.tf')

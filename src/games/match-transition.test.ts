@@ -105,6 +105,18 @@ describe('matchTransition', () => {
       expect(types(commands)).not.toContain('restart')
     })
 
+    it("drops a stalemated round's captures and scores when the next round starts", () => {
+      const { state } = play([
+        roundStart('2026-05-16T16:38:04'),
+        { type: 'point captured', team: Tf2Team.blu, controlPoint: 2 },
+        { type: 'round stalemate' },
+        { type: 'score reported', team: Tf2Team.red, score: 1 },
+        { type: 'score reported', team: Tf2Team.blu, score: 1 },
+        roundStart('2026-05-16T16:46:34'),
+      ])
+      expect(state.round).toBeUndefined()
+    })
+
     it('drops the round in progress and a pending swap on restart', () => {
       const { state } = play([
         roundStart('2026-07-13T17:30:00'),

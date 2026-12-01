@@ -18,7 +18,7 @@ import { Tf2Team } from '../shared/types/tf2-team'
 import { isStopwatchRound } from './is-stopwatch-round'
 import { isStopwatchGame } from './is-stopwatch-game'
 
-export type MatchState = Omit<GameRoundProgressModel, 'gameNumber' | 'expiresAt'>
+export type MatchState = Omit<GameRoundProgressModel, 'gameNumber'>
 
 export type MatchCommand =
   | { type: 'start' }
@@ -52,7 +52,7 @@ export function matchTransition(
       // Game servers log Round_Start on map load and on every round; the
       // lifecycle ignores the starts that don't apply.
       const commands: MatchCommand[] = [{ type: 'start' }]
-      let next: MatchState = { ...state, seenRoundStart: true }
+      let next: MatchState = { ...omit(state, ['round']), seenRoundStart: true }
 
       if (state.swapPending) {
         commands.push({

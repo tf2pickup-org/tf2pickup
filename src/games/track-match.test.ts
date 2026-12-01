@@ -44,6 +44,12 @@ vi.mock('../database/collections', () => ({
 }))
 
 vi.mock('../events', () => ({ events: { emit: vi.fn() } }))
+vi.mock('../tasks', () => ({ tasks: { schedule: vi.fn() } }))
+vi.mock('./game-log-sink', () => ({
+  gameLogSink: {
+    push: vi.fn(({ payload }: { payload: string }) => store.log.push(`raw: ${payload}`)),
+  },
+}))
 vi.mock('../logger', () => ({ logger: { info: vi.fn(), error: vi.fn() } }))
 
 vi.mock('./update', () => ({
@@ -89,6 +95,7 @@ vi.mock('./lifecycle', () => {
 
 import { events } from '../events'
 import { collections } from '../database/collections'
+import { tasks } from '../tasks'
 import { gameLifecycle } from './lifecycle'
 import { trackMatch } from './track-match'
 
@@ -97,6 +104,8 @@ const gameNumber = 7615
 
 const at = (time: string, line: string) => `07/13/2026 - ${time}: ${line}`
 const roundStart = (time: string) => at(time, 'World triggered "Round_Start"')
+const gameOver = (time: string) => at(time, 'World triggered "Game_Over" reason "x"')
+const matchLog = () => store.log.filter(entry => !entry.startsWith('raw: '))
 const roundWon = (time: string) => [
   at(time, 'World triggered "Round_Win" (winner "Red")'),
   at(time, 'World triggered "Round_Length" (seconds "300.00")'),
@@ -127,8 +136,8 @@ describe('trackMatch', () => {
 
   it('applies lines in log order even when lookups resolve out of order', async () => {
     store.lookupDelay = [10, 0]
-    await feed([roundStart('17:30:00'), at('17:30:05', 'World triggered "Game_Over" reason "x"')])
-    expect(store.log).toEqual(['game started', 'game ended'])
+    await feed([roundStart('17:30:00'), gameOver('17:30:05')])
+    expect(matchLog()).toEqual(['game started', 'game ended'])
   })
 
   it('does not let a round end queued before a restart bring back the old score (LB2)', async () => {
@@ -139,7 +148,7 @@ describe('trackMatch', () => {
       roundStart('17:35:10'),
       roundStart('17:35:10'),
     ])
-    expect(store.log).toEqual(['game started', 'round ended', 'game restarted'])
+    expect(matchLog()).toEqual(['game started', 'round ended', 'game restarted'])
     expect(store.game.score).toEqual({ blu: 0, red: 0 })
   })
 
@@ -155,16 +164,70 @@ describe('trackMatch', () => {
     expect(gameLifecycle.restart).toHaveBeenCalledWith(gameNumber)
   })
 
-  it('persists the match state with an expiry and removes it when the match ends', async () => {
+  it('persists the match state without an expiry and removes it when the match ends', async () => {
     await feed([roundStart('17:30:00')])
-    expect(store.state.get(gameNumber)).toMatchObject({
-      gameNumber,
-      seenRoundStart: true,
-      expiresAt: new Date('2026-12-02T12:00:00Z'),
+    expect(store.state.get(gameNumber)).not.toHaveProperty('expiresAt')
+    expect(store.state.get(gameNumber)).toMatchObject({ gameNumber, seenRoundStart: true })
+
+    await feed([gameOver('17:40:00')])
+    expect(store.state.has(gameNumber)).toBe(false)
+  })
+
+  it('ignores round lines of a game that is no longer running', async () => {
+    store.game['state'] = 'ended'
+    await feed([roundStart('17:30:00'), ...roundWon('17:35:00')])
+    expect(store.log).toEqual([
+      `raw: ${roundStart('17:30:00')}`,
+      ...roundWon('17:35:00').map(line => `raw: ${line}`),
+    ])
+    expect(store.state.has(gameNumber)).toBe(false)
+  })
+
+  it('ignores a line admitted just before the game was moved to another server', async () => {
+    await feed([roundStart('17:30:00')])
+    vi.mocked(collections.games.findOne).mockImplementationOnce(async () => {
+      const game = structuredClone(store.game)
+      store.game['logSecret'] = 'new server'
+      return game as never
     })
 
-    await feed([at('17:40:00', 'World triggered "Game_Over" reason "x"')])
-    expect(store.state.has(gameNumber)).toBe(false)
+    await expect(trackMatch(logSecret, gameOver('17:40:00'))).resolves.toBe(undefined)
+    expect(gameLifecycle.end).not.toHaveBeenCalled()
+  })
+
+  it('logs each raw line once the lines before it were applied', async () => {
+    store.updateDelay = 20
+    const kill = at(
+      '17:35:11',
+      '"a<3><[U:1:1]><Red>" killed "b<4><[U:1:2]><Blue>" with "scattergun"',
+    )
+    await feed([
+      roundStart('17:30:00'),
+      ...roundWon('17:35:00'),
+      roundStart('17:35:10'),
+      roundStart('17:35:10'),
+      kill,
+    ])
+    expect(store.log).toEqual([
+      'game started',
+      `raw: ${roundStart('17:30:00')}`,
+      ...roundWon('17:35:00')
+        .slice(0, 3)
+        .map(line => `raw: ${line}`),
+      'round ended',
+      `raw: ${roundWon('17:35:00')[3]}`,
+      `raw: ${roundStart('17:35:10')}`,
+      'game restarted',
+      `raw: ${roundStart('17:35:10')}`,
+      `raw: ${kill}`,
+    ])
+  })
+
+  it('schedules the logs.tf upload on Game_Over even if the game was never started', async () => {
+    await feed([gameOver('17:40:00')])
+    expect(gameLifecycle.end).toHaveBeenCalledWith(gameNumber)
+    expect(store.game['state']).toBe('launching')
+    expect(tasks.schedule).toHaveBeenCalledWith('logsTf:uploadLogs', 5000, { gameNumber })
   })
 
   it('does not write the match state when a line leaves it unchanged', async () => {
@@ -225,5 +288,21 @@ describe('trackMatch', () => {
       expect(store.state.has(gameNumber)).toBe(false)
     }
     expect(results).toMatchSnapshot()
+  })
+
+  it('records only the captures of the round that was won, not of stalemated rounds before it', async () => {
+    const fixture = join(import.meta.dirname, '../../tests/fixtures/logs/cp_snakewater_4056794.log')
+    const lines = (await readFile(fixture, 'utf-8')).split('\n').filter(Boolean)
+    for (const line of lines) {
+      await trackMatch(logSecret, line.replace(/^L /, '').trimEnd())
+    }
+    // the round won at 17:00:23 follows the stalemates at 16:46:17 and 16:53:19
+    expect(store.game.events).toContainEqual(
+      expect.objectContaining({
+        event: 'round ended',
+        lengthMs: 407400,
+        captures: { blu: [2, 3, 1, 2, 3, 4], red: [2, 3, 2, 1] },
+      }),
+    )
   })
 })

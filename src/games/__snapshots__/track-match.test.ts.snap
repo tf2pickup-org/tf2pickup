@@ -286,16 +286,21 @@ exports[`trackMatch > replays the recorded game logs 1`] = `
         "captures": {
           "blu": [
             2,
+            3,
             1,
+            2,
+            3,
+            4,
           ],
           "red": [
             2,
-            1,
+            3,
+            2,
             1,
           ],
         },
         "event": "round ended",
-        "lengthMs": 184090,
+        "lengthMs": 407400,
         "score": {
           "blu": 2,
           "red": 1,

@@ -8,7 +8,7 @@ import type { GameNumber } from './game.model'
  * `roundEnded` game event once complete. Persisted so that a partially
  * observed round, a pending side swap and the Round_Start history used to
  * detect a tournament restart all survive an app restart. Removed when the
- * match ends; expires for games that end without a Game_Over line.
+ * game ends.
  */
 export interface GameRoundProgressModel {
   gameNumber: GameNumber
@@ -29,6 +29,4 @@ export interface GameRoundProgressModel {
   // Round_Start was logged before it this match
   lastRoundStart?: { at: Date; precededByRoundStart: boolean }
   seenRoundStart?: boolean
-
-  expiresAt?: Date
 }

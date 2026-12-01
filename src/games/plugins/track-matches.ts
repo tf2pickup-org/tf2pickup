@@ -1,8 +1,10 @@
 import fp from 'fastify-plugin'
 import { ValueType } from '@opentelemetry/api'
+import { collections } from '../../database/collections'
 import { events } from '../../events'
 import { meter } from '../../otel'
 import { safe } from '../../utils/safe'
+import { matchTrackerMutex } from '../match-tracker-mutex'
 import { trackMatch } from '../track-match'
 
 const eventCounter = meter.createCounter('tf2pickup.games.events.count', {
@@ -24,6 +26,11 @@ export default fp(
         })
       }),
     )
+    events.on('game:ended', async ({ game }) => {
+      await matchTrackerMutex(game.number, async () => {
+        await collections.gamesRoundProgress.deleteOne({ gameNumber: game.number })
+      })
+    })
   },
   {
     name: 'track matches',
