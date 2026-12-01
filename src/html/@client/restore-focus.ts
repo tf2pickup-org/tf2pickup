@@ -1,5 +1,6 @@
 import htmx from './htmx'
 import { isFocusable } from './is-focusable'
+import { chatMarkup } from '../../queues/views/html/chat-markup.js'
 
 // htmx restores focus after its own swaps, but the ws extension swaps via oobSwap, which doesn't.
 let focused: Element | null = null
@@ -32,8 +33,11 @@ htmx.on('htmx:wsAfterMessage', () => {
     }
   }
 
-  if (lost.closest('#online-player-list')) {
-    const fallback = ['[data-online-search]', '[data-tabs-select="tab-online-player-list"]']
+  if (lost.closest(`#${chatMarkup.onlineListId}`)) {
+    const fallback = [
+      `[${chatMarkup.onlineSearchAttr}]`,
+      `[data-tabs-select="${chatMarkup.onlineTabId}"]`,
+    ]
       .map(selector => document.querySelector(selector))
       .find(isFocusable)
     fallback?.focus()

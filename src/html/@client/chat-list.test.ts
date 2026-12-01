@@ -14,6 +14,7 @@ vi.mock('../../queues/views/html/online-player-list', () => ({ OnlinePlayerList:
 vi.mock('../../queues/views/html/online-player-count', () => ({ OnlinePlayerCount: () => '' }))
 
 import { chat } from '../../chat'
+import { formatBody } from '../../chat/format-body'
 import { ChatMessages } from '../../queues/views/html/chat'
 import { chatMarkup } from '../../queues/views/html/chat-markup'
 import { Sidebar } from '../../queues/views/html/sidebar'
@@ -121,7 +122,7 @@ describe('chat-list', () => {
     await render([])
     const mention = message(
       new Date(2026, 10, 29, 0, 3),
-      `hey <a href="${chatMarkup.playerHrefPrefix}${viewer}" class="${chatMarkup.mentionClass}">@me</a>`,
+      formatBody(`hey @<${viewer}>`, new Map([[viewer as SteamId64, 'me']])),
     )
     await deliver(mention)
 
