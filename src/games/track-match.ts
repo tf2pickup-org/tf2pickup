@@ -1,9 +1,11 @@
 import { isDeepStrictEqual } from 'node:util'
+import { ValueType } from '@opentelemetry/api'
 import { omit } from 'es-toolkit'
 import { collections } from '../database/collections'
 import type { GameNumber } from '../database/models/game.model'
 import { events } from '../events'
 import { logger } from '../logger'
+import { meter } from '../otel'
 import { logError } from '../utils/log-error'
 import { scheduleUploadLogs } from '../logs-tf/schedule-upload-logs'
 import { decodeLogLine, type LogLineEvent } from './decode-log-line'
@@ -13,6 +15,12 @@ import { runningGameStates } from './lifecycle/running-game-states'
 import { matchTrackerMutex } from './match-tracker-mutex'
 import { matchTransition, type MatchState } from './match-transition'
 import { update } from './update'
+
+const eventCounter = meter.createCounter('tf2pickup.games.events.count', {
+  description: 'Game events that come from the gameserver',
+  unit: '1',
+  valueType: ValueType.INT,
+})
 
 const roundEvents = new Set<LogLineEvent['type']>([
   'round start',
@@ -34,7 +42,11 @@ const roundEvents = new Set<LogLineEvent['type']>([
 export async function trackMatch(logSecret: string, line: string): Promise<GameNumber | undefined> {
   return await matchTrackerMutex(logSecret, async () => {
     try {
-      return await apply(logSecret, line)
+      const gameNumber = await apply(logSecret, line)
+      if (gameNumber === undefined) {
+        eventCounter.add(1, { 'tf2pickup.games.event.handled': false })
+      }
+      return gameNumber
     } finally {
       gameLogSink.push({ password: logSecret, payload: line })
     }
@@ -69,6 +81,12 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
       return undefined
     }
 
+    eventCounter.add(1, {
+      'tf2pickup.games.event.handled': true,
+      'tf2pickup.game.number': game.number,
+    })
+
+    let upload: Promise<void> | undefined
     switch (event.type) {
       case 'player connected':
         events.emit('match/player:connected', {
@@ -87,11 +105,7 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
       case 'invalid player':
         return game.number
       case 'game over':
-        try {
-          await scheduleUploadLogs(game.number)
-        } catch (error) {
-          logError(error)
-        }
+        upload = scheduleUploadLogs(game.number).catch(logError)
         break
     }
 
@@ -145,6 +159,7 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
       }
     }
 
+    await upload
     return game.number
   })
 }

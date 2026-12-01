@@ -14,6 +14,8 @@ const { store } = vi.hoisted(() => ({
     updateDelay: 0,
   },
 }))
+const { countEvent } = vi.hoisted(() => ({ countEvent: vi.fn() }))
+vi.mock('../otel', () => ({ meter: { createCounter: () => ({ add: countEvent }) } }))
 
 const roundTrip = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -44,7 +46,9 @@ vi.mock('../database/collections', () => ({
 }))
 
 vi.mock('../events', () => ({ events: { emit: vi.fn() } }))
-vi.mock('../logs-tf/schedule-upload-logs', () => ({ scheduleUploadLogs: vi.fn() }))
+vi.mock('../logs-tf/schedule-upload-logs', () => ({
+  scheduleUploadLogs: vi.fn(() => Promise.resolve()),
+}))
 vi.mock('./game-log-sink', () => ({
   gameLogSink: {
     push: vi.fn(({ payload }: { payload: string }) => store.log.push(`raw: ${payload}`)),
@@ -208,6 +212,34 @@ describe('trackMatch', () => {
     await feed([roundStart('17:30:00'), gameOver('17:40:00')])
     expect(store.game['state']).toBe('ended')
     expect(logError).toHaveBeenCalledWith(error)
+  })
+
+  it('ends the game on Game_Over while the logs.tf upload is still being scheduled', async () => {
+    let scheduled!: () => void
+    vi.mocked(scheduleUploadLogs).mockReturnValueOnce(
+      new Promise<void>(resolve => (scheduled = resolve)),
+    )
+    await feed([roundStart('17:30:00')])
+    const tracked = trackMatch(logSecret, gameOver('17:40:00'))
+    await vi.waitFor(() => {
+      expect(store.game['state']).toBe('ended')
+    })
+    scheduled()
+    await expect(tracked).resolves.toBe(gameNumber)
+  })
+
+  it('counts an accepted line even if applying it fails', async () => {
+    vi.mocked(gameLifecycle.start).mockRejectedValueOnce(new Error('write failed'))
+    await expect(trackMatch(logSecret, roundStart('17:30:00'))).rejects.toThrow('write failed')
+    expect(countEvent).toHaveBeenCalledWith(1, {
+      'tf2pickup.games.event.handled': true,
+      'tf2pickup.game.number': gameNumber,
+    })
+  })
+
+  it('counts a line of an unknown game as not handled', async () => {
+    await trackMatch('unknown', roundStart('17:30:00'))
+    expect(countEvent).toHaveBeenCalledWith(1, { 'tf2pickup.games.event.handled': false })
   })
 
   it('logs each raw line once the lines before it were applied', async () => {

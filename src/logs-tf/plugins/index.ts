@@ -1,8 +1,6 @@
 import fp from 'fastify-plugin'
 import { events } from '../../events'
 import { minutesToMilliseconds, secondsToMilliseconds } from 'date-fns'
-import { configuration } from '../../configuration'
-import { LogsTfUploadMethod } from '../../shared/types/logs-tf-upload-method'
 import { logger } from '../../logger'
 import { collections } from '../../database/collections'
 import { uploadLogs } from '../upload-logs'
@@ -64,11 +62,6 @@ tasks.register('logsTf:fetchLog', async ({ gameNumber, logId }) => {
 
 tasks.register('logsTf:uploadLogs', async ({ gameNumber }) => {
   if (!environment.LOGS_TF_API_KEY) {
-    return
-  }
-
-  if ((await configuration.get('games.logs_tf_upload_method')) !== LogsTfUploadMethod.backend) {
-    logger.debug(`logs.tf upload method is not backend, skipping`)
     return
   }
 
