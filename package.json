@@ -7,6 +7,8 @@
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "tsx --watch src/main.ts",
+    "dev:seed": "tsx scripts/dev-seed.ts",
+    "screenshots": "tsx scripts/screenshots.ts",
     "xss-scan": "xss-scan",
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",

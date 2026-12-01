@@ -12,3 +12,4 @@ dist
 !/tests/.auth/.gitkeep
 /tests/upgrade/.state.json
 /tests/merge/.state.json
+/screenshots/
