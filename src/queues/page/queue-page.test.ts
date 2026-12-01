@@ -111,10 +111,8 @@ vi.mock('../auto/views/html/queue-slot', () => ({
       heldSlot.id = undefined
       await heldSlot.until
     }
-    return tag(`queue-slot-${props.slot.id}`)({ actor: props.actor?.steamId }).replace(
-      '>',
-      ` data-player="${props.slot.player?.steamId ?? ''}">`,
-    )
+    const actor = JSON.stringify(props.actor?.steamId ?? null).replaceAll('"', "'")
+    return `<div id="queue-slot-${props.slot.id}" data-actor="${actor}" data-player="${props.slot.player?.steamId ?? ''}"></div>`
   },
 }))
 vi.mock('../views/html/set-title', () => ({ SetTitle: () => tag('set-title')() }))
