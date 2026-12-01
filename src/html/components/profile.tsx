@@ -1,17 +1,12 @@
-import { resolve } from 'node:path'
 import type { PlayerModel } from '../../database/models/player.model'
-import { bundle } from '../bundle'
 import { IconLogout, IconSettings, IconSettingsFilled, IconUserCircle } from './icons'
 import type { PickDeep } from 'type-fest'
 import { playerAvatarUrl } from '../../shared/player-avatar-url'
 
 export async function Profile(player: PickDeep<PlayerModel, 'steamId' | 'name' | 'avatar.medium'>) {
-  const animateProfileMenuJs = await bundle(
-    resolve(import.meta.dirname, '../@client/animate-profile-menu.ts'),
-  )
   return (
     <>
-      <div class="relative">
+      <div class="relative" id="profile">
         <button class="nav-profile-button" id="open-profile-menu-button">
           <img
             src={playerAvatarUrl(player.avatar, 'medium')}
@@ -22,17 +17,11 @@ export async function Profile(player: PickDeep<PlayerModel, 'steamId' | 'name' |
           <span class="grow overflow-hidden text-2xl text-ellipsis whitespace-nowrap" safe>
             {player.name}
           </span>
-          <div
-            class="relative transition-transform duration-100 group-hover:rotate-45"
-            id="profile-menu-icon-wrapper"
-          >
+          <div class="relative" id="profile-menu-icon-wrapper">
             <div id="profile-menu-icon">
               <IconSettings />
             </div>
-            <div
-              class="absolute top-0 right-0 bottom-0 left-0 opacity-0"
-              id="profile-menu-icon-overlay"
-            >
+            <div class="absolute top-0 right-0 bottom-0 left-0" id="profile-menu-icon-overlay">
               <IconSettingsFilled size={24} />
             </div>
           </div>
@@ -41,7 +30,6 @@ export async function Profile(player: PickDeep<PlayerModel, 'steamId' | 'name' |
         <div
           id="profile-menu"
           class="absolute z-50 mt-2 w-[300px] origin-top rounded-[10px] bg-zinc-950 p-2 drop-shadow-xl"
-          style="display: none;"
         >
           <div class="flex flex-col gap-1 text-zinc-200">
             <a href={`/players/${player.steamId}`} class="profile-menu-item" preload="mousedown">
@@ -68,14 +56,15 @@ export async function Profile(player: PickDeep<PlayerModel, 'steamId' | 'name' |
         </div>
       </div>
       <script type="module">{`
-        import { animateProfileMenu } from "${animateProfileMenuJs}";
-
-        const profileMenu = document.getElementById('profile-menu');
-        const icon = document.getElementById('profile-menu-icon');
-        const iconWrapper = document.getElementById('profile-menu-icon-wrapper');
-        const iconOverlay = document.getElementById('profile-menu-icon-overlay');
-        const openButton = document.getElementById('open-profile-menu-button');
-        animateProfileMenu({ profileMenu, icon, iconWrapper, iconOverlay, openButton });
+        const profile = document.getElementById('profile');
+        const closeProfileMenu = () => delete profile.dataset.open;
+        document.getElementById('open-profile-menu-button').addEventListener('click', event => {
+          event.preventDefault();
+          if (profile.dataset.open === undefined) {
+            profile.dataset.open = '';
+            setTimeout(() => document.body.addEventListener('click', closeProfileMenu, { once: true }));
+          }
+        });
       `}</script>
     </>
   )
