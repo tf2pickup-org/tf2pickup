@@ -18,6 +18,7 @@ import type { User } from '../../../auth/types/user'
 import { PlayerRole } from '../../../database/models/player.model'
 import { DeletedUser } from '../../../html/components/deleted-user'
 import { isDeletedUser } from '../../../shared/types/steam-id-64'
+import { chatMarkup } from './chat-markup'
 
 export async function Chat(props: { user?: User | undefined }) {
   const isAdmin = props.user?.player.roles.includes(PlayerRole.admin) ?? false
@@ -29,14 +30,18 @@ export async function Chat(props: { user?: User | undefined }) {
     : []
   const mutedUntil = mutes.length ? max(mutes.map(mute => mute.end)) : undefined
   return (
-    <div class="chat" id="chat" data-queue-chat data-is-admin={isAdmin ? '' : undefined}>
+    <div
+      class="chat"
+      id={chatMarkup.chatId}
+      {...{ [chatMarkup.chatAttr]: true, [chatMarkup.adminAttr]: isAdmin ? '' : undefined }}
+    >
       {props.user ? (
         <>
           <ChatMessages />
           <button
             class="chat-new-messages lg:hidden"
             type="button"
-            data-chat-new-messages
+            {...{ [chatMarkup.newMessagesAttr]: true }}
             hidden
           ></button>
           <ChatPrompt mutedUntil={mutedUntil} />
@@ -78,7 +83,7 @@ async function ChatLogInPrompt() {
 
 export async function ChatMessages() {
   return (
-    <div class="message-list" id="chat-message-list">
+    <div class="message-list" id={chatMarkup.messageListId}>
       <ChatMessageList messages={await chat.getSnapshot()} />
       <div class="queue-sheet-empty chat-empty lg:hidden">
         <IconMessageCircle size={36} />
@@ -105,21 +110,21 @@ function ChatDateSeparator(props: { at: Date }) {
   const label = formatChatDateLabel(props.at)
 
   return (
-    <div class="chat-date-separator">
+    <div class={chatMarkup.dateSeparatorClass}>
       <span safe>{label}</span>
     </div>
   )
 }
 
 function chatDayId(date: Date) {
-  return `chat-day-${format(date, 'yyyy-MM-dd')}`
+  return `${chatMarkup.dayIdPrefix}${format(date, 'yyyy-MM-dd')}`
 }
 
 function ChatDay(props: Html.PropsWithChildren<{ at: Date }>) {
   return (
-    <div class="chat-day" id={chatDayId(props.at)}>
+    <div class={chatMarkup.dayClass} id={chatDayId(props.at)}>
       <ChatDateSeparator at={props.at} />
-      <div class="chat-day-messages">{props.children}</div>
+      <div class={chatMarkup.dayMessagesClass}>{props.children}</div>
     </div>
   )
 }
@@ -166,14 +171,14 @@ export function ChatMessageList(props: { messages: WithId<ChatMessageModel>[] })
 }
 
 ChatMessages.remove = function (messageId: string) {
-  return <p id={`msg-${messageId}`} hx-swap-oob="delete"></p>
+  return <p id={`${chatMarkup.messageIdPrefix}${messageId}`} hx-swap-oob="delete"></p>
 }
 
-// The client folds the group into the one already shown for that day (see @client/chat-days.ts),
+// The client folds the group into the one already shown for that day (see @client/chat-list.ts),
 // so the message lands whatever order messages are delivered in.
 ChatMessages.append = function (props: { message: WithId<ChatMessageModel> }) {
   return (
-    <div id="chat-message-list" hx-swap-oob="afterbegin">
+    <div id={chatMarkup.messageListId} hx-swap-oob="afterbegin">
       <ChatDay at={props.message.at}>
         <ChatMessage message={props.message} live />
       </ChatDay>
@@ -227,7 +232,7 @@ export function ChatPrompt(props: { mutedUntil?: Date | undefined }) {
           placeholder="Send message..."
           name="message"
           autocomplete="off"
-          data-chat-composer-input
+          {...{ [chatMarkup.composerInputAttr]: true }}
           aria-label="Write a message"
           required
         />
@@ -250,10 +255,12 @@ async function ChatMessage(props: { message: WithId<ChatMessageModel>; live?: bo
   const messageId = props.message._id.toString()
   return (
     <p
-      class="chat-message"
-      id={`msg-${messageId}`}
-      data-at={props.message.at.getTime()}
-      data-chat-live={props.live ? '' : undefined}
+      class={chatMarkup.messageClass}
+      id={`${chatMarkup.messageIdPrefix}${messageId}`}
+      {...{
+        [chatMarkup.sentAtAttr]: props.message.at.getTime(),
+        [chatMarkup.liveAttr]: props.live ? '' : undefined,
+      }}
     >
       <span class="message-text">
         <span class="message-meta">
@@ -263,7 +270,7 @@ async function ChatMessage(props: { message: WithId<ChatMessageModel>; live?: bo
         <span class="body">{safeBody}</span>
       </span>
       <button
-        class="delete-btn"
+        class={chatMarkup.deleteButtonClass}
         hx-delete={`/chat/${messageId}`}
         hx-target="closest p"
         hx-swap="delete"
