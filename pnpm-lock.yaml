@@ -183,7 +183,7 @@ settings:
 
 overrides:
   '@fastify/busboy@3': 3.2.6
-  ip-address@<10.7.4: 10.7.6
+  ip-address@<10.7.4: 10.7.7
   js-yaml@4: 5.5.0
   minimatch@<11.0.1: 11.0.9
   picomatch@2: 4.0.7
@@ -2906,8 +2906,8 @@ packages:
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
 
-  ip-address@10.7.6:
-    resolution: {integrity: sha512-00LYkM6byILa9eQIx6qoaXCM40xTLd56AZ4vyaPW3YTyb49VZYPo5xsiAq4tuQ54GH4R7gVdYScJ1B7B77PuTg==}
+  ip-address@10.7.7:
+    resolution: {integrity: sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ==}
     engines: {node: '>= 12'}
 
   ipaddr.js@2.3.0:
@@ -4820,7 +4820,7 @@ snapshots:
     dependencies:
       '@lukeed/ms': 2.0.2
       fastify-plugin: 6.0.1
-      ip-address: 10.7.6
+      ip-address: 10.7.7
       toad-cache: 3.7.0
 
   '@fastify/request-context@7.0.5':
@@ -6941,7 +6941,7 @@ snapshots:
 
   inherits@2.0.4: {}
 
-  ip-address@10.7.6: {}
+  ip-address@10.7.7: {}
 
   ipaddr.js@2.3.0: {}
 
@@ -7927,7 +7927,7 @@ snapshots:
 
   socks@2.8.4:
     dependencies:
-      ip-address: 10.7.6
+      ip-address: 10.7.7
       smart-buffer: 4.2.0
 
   sodium-native@5.0.10:
