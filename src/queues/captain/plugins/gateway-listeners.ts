@@ -1,6 +1,6 @@
 import fp from 'fastify-plugin'
 import { errors } from '../../../errors'
-import { byPageUrl } from '../../page/by-page-url'
+import { queuePageUrl } from '../../page/queue-page-url'
 import { queuePage } from '../../page'
 import { wsSafe } from '../../ws-safe'
 import { banMap } from '../ban-map'
@@ -17,7 +17,7 @@ export default fp(
       'queue:banmap',
       wsSafe('banmap', async (socket, map) => {
         if (!socket.player) throw errors.unauthorized('unauthorized')
-        const queue = await byPageUrl(socket.currentUrl)
+        const queue = await queuePageUrl.queue(socket.currentUrl)
         if (!queue) throw errors.badRequest('not on a queue page')
         await banMap(queue._id, socket.player.steamId, map)
       }),
@@ -30,7 +30,7 @@ export default fp(
           throw errors.unauthorized('unauthorized')
         }
 
-        const queue = await byPageUrl(socket.currentUrl)
+        const queue = await queuePageUrl.queue(socket.currentUrl)
         if (!queue) {
           throw errors.badRequest('not on a queue page')
         }
@@ -50,7 +50,7 @@ export default fp(
           throw errors.unauthorized('unauthorized')
         }
 
-        const queue = await byPageUrl(socket.currentUrl)
+        const queue = await queuePageUrl.queue(socket.currentUrl)
         if (!queue) {
           throw errors.badRequest('not on a queue page')
         }
@@ -70,7 +70,7 @@ export default fp(
           throw errors.unauthorized('unauthorized')
         }
 
-        const queue = await byPageUrl(socket.currentUrl)
+        const queue = await queuePageUrl.queue(socket.currentUrl)
         if (!queue) {
           throw errors.badRequest('not on a queue page')
         }
@@ -86,7 +86,7 @@ export default fp(
           throw errors.unauthorized('unauthorized')
         }
 
-        const queue = await byPageUrl(socket.currentUrl)
+        const queue = await queuePageUrl.queue(socket.currentUrl)
         if (!queue) {
           throw errors.badRequest('not on a queue page')
         }

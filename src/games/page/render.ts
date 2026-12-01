@@ -19,7 +19,7 @@ export async function render(gateway: Gateway, socket: AppWebSocket) {
     return
   }
 
-  for (const part of gamePageParts(game)) {
-    client.send(actor => part.render(game, actor), { key: part.key })
-  }
+  client.sendAll(
+    gamePageParts(game).map(({ key, render }) => ({ key, message: actor => render(game, actor) })),
+  )
 }

@@ -1,3 +1,4 @@
+import { once } from 'es-toolkit'
 import { collections } from '../../database/collections'
 import type { QueueModel } from '../../database/models/queue.model'
 import type { QueueSlotModel } from '../../database/models/queue-slot.model'
@@ -67,12 +68,13 @@ export async function queueParts(queue: QueueModel, parts: QueueParts): Promise<
       key: `queue-team-player-count-${teamIndex}`,
       render: () => TeamPlayerCount({ teamIndex, slots: team }),
     }))
-    const current = CurrentPlayerCount({ queue: queue._id })
-    const title = SetTitle({ queue })
     fragments.push(
       ...counts,
-      { key: 'queue-current-player-count', render: () => current },
-      { key: 'set-title', render: () => title },
+      {
+        key: 'queue-current-player-count',
+        render: once(() => CurrentPlayerCount({ queue: queue._id })),
+      },
+      { key: 'set-title', render: once(() => SetTitle({ queue })) },
     )
   }
 

@@ -24,6 +24,8 @@ export interface GamePagePart {
   changed: (before: GameModel, after: GameModel) => boolean | SteamId64[]
   // a part that only grows sends what was added instead of being re-rendered
   append?: (before: GameModel, after: GameModel) => Promise<Html>
+  // what the page itself shows for a part it doesn't place inside another view
+  page?: (props: { game: GameModel; actor: SteamId64 | undefined }) => JSX.Element
 }
 
 // The parts of a game's page that are kept live, sent whole when a client opens the page and as
@@ -50,18 +52,15 @@ export function gamePageParts(game: GameModel): GamePagePart[] {
       render: game => DemoLink({ game }),
       changed: (before, after) => before.demoUrl !== after.demoUrl,
     },
-    ...game.slots.map(({ id }): GamePagePart => ({
-      key: `slot-${id}`,
-      render: (game, actor) => {
-        const slot = game.slots.find(slot => slot.id === id)
-        return slot && GameSlot({ game, slot, actor })
-      },
+    ...game.slots.map((slot): GamePagePart => ({
+      key: `slot-${slot.id}`,
+      render: (game, actor) => GameSlot({ game, slot, actor }),
       // the whole slot, even for a connection status change, so the newest render of it wins
       changed: (before, after) =>
         before.state !== after.state ||
         slotChanged(
-          before.slots.find(slot => slot.id === id),
-          after.slots.find(slot => slot.id === id),
+          before.slots.find(({ id }) => id === slot.id),
+          slot,
         ),
     })),
     {
@@ -81,7 +80,7 @@ export function gamePageParts(game: GameModel): GamePagePart[] {
     {
       key: 'admin-toolbox',
       render: async (game, actor) =>
-        actor && (await players.bySteamId(actor, ['roles'])).roles.includes(PlayerRole.admin)
+        (await isAdmin(actor))
           ? [
               await AdminToolbox.rconConnect({ game }),
               await AdminToolbox.gameControlButtons({ game }),
@@ -89,6 +88,7 @@ export function gamePageParts(game: GameModel): GamePagePart[] {
           : undefined,
       changed: (before, after) =>
         before.state !== after.state || !isEqual(before.gameServer, after.gameServer),
+      page: async ({ game, actor }) => ((await isAdmin(actor)) ? await AdminToolbox({ game }) : ''),
     },
     {
       key: 'events',
@@ -100,15 +100,20 @@ export function gamePageParts(game: GameModel): GamePagePart[] {
             .slice(before.events.length)
             .map(async event => await GameEventList.append({ game: after, event })),
         ),
+      page: ({ game }) => GameEventList({ game }),
     },
   ]
 }
 
-function slotChanged(before: GameSlotModel | undefined, after: GameSlotModel | undefined) {
+async function isAdmin(actor: SteamId64 | undefined) {
+  return !!actor && (await players.bySteamId(actor, ['roles'])).roles.includes(PlayerRole.admin)
+}
+
+function slotChanged(before: GameSlotModel | undefined, after: GameSlotModel) {
   return (
-    before?.player !== after?.player ||
-    before?.status !== after?.status ||
-    before?.connectionStatus !== after?.connectionStatus
+    before?.player !== after.player ||
+    before.status !== after.status ||
+    before.connectionStatus !== after.connectionStatus
   )
 }
 

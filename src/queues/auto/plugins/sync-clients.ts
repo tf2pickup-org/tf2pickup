@@ -66,7 +66,7 @@ export default fp(
 
     events.on('queue:playerKicked', async ({ player }) => {
       const close = await ReadyUpDialog.close()
-      app.gateway.to({ player }).send(() => close)
+      app.gateway.to({ player }).send(() => close, { key: 'ready-up-dialog' })
     })
 
     events.on(
@@ -86,7 +86,9 @@ export default fp(
               .toArray()
           ).map(s => s.player!.steamId)
 
-          app.gateway.to({ players }).send(actor => ReadyUpDialog.show(actor!, queue))
+          app.gateway
+            .to({ players })
+            .send(actor => ReadyUpDialog.show(actor!, queue), { key: 'ready-up-dialog' })
         }
       }),
     )

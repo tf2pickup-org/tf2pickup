@@ -1,3 +1,4 @@
+import { once } from 'es-toolkit'
 import type { WithId } from 'mongodb'
 import type { ChatMessageModel } from '../../database/models/chat-message.model'
 import { OnlinePlayerList } from '../views/html/online-player-list'
@@ -21,33 +22,35 @@ export interface SharedParts {
 // What every queue page shows, whichever queue it is for.
 export function sharedParts(parts: SharedParts): Fragment[] {
   const fragments: Fragment[] = []
-  const once = (key: string, html: JSX.Element): Fragment => ({ key, render: () => html })
+  // rendered once, by the first recipient that needs it
+  const shared = (key: string, html: () => JSX.Element): Fragment => ({ key, render: once(html) })
 
   if (parts.substitutionRequests) {
-    fragments.push(once('substitution-requests', SubstitutionRequests()))
+    fragments.push(shared('substitution-requests', () => SubstitutionRequests()))
   }
 
   if (parts.onlinePlayers) {
     fragments.push(
-      once('online-player-count', OnlinePlayerCount.updates()),
-      once('online-player-list', OnlinePlayerList()),
+      shared('online-player-count', () => OnlinePlayerCount.updates()),
+      shared('online-player-list', () => OnlinePlayerList()),
     )
   }
 
   if (parts.streams) {
-    fragments.push(once('stream-list', StreamList()))
+    fragments.push(shared('stream-list', () => StreamList()))
   }
 
   const { chat } = parts
   if (chat) {
     // the chat is shown to signed-in players only
-    const html =
+    const html = once(() =>
       chat === 'all'
         ? ChatMessages()
         : 'append' in chat
           ? ChatMessages.append({ message: chat.append })
-          : ChatMessages.remove(chat.remove)
-    const render: Fragment['render'] = ({ steamId }) => steamId !== undefined && html
+          : ChatMessages.remove(chat.remove),
+    )
+    const render: Fragment['render'] = ({ steamId }) => steamId !== undefined && html()
     // appended and removed messages never supersede one another
     fragments.push(chat === 'all' ? { key: 'chat-messages', render } : { render })
   }

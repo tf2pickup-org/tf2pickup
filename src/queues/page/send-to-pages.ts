@@ -36,15 +36,15 @@ export function sendToPages(target: Target, fragments: Fragment[], players?: Ste
       steamId ? (await (actors ??= fetchActors(to.players()))).get(steamId) : undefined,
   })
 
-  for (const { key, render } of fragments) {
-    to.send(
-      async steamId => {
+  to.sendAll(
+    fragments.map(({ key, render }) => ({
+      key,
+      message: async steamId => {
         const html = await render(viewer(steamId))
         return html === false ? undefined : html
       },
-      key ? { key } : {},
-    )
-  }
+    })),
+  )
 }
 
 async function fetchActors(steamIds: SteamId64[]): Promise<Map<SteamId64, QueuePageActor>> {

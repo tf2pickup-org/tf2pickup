@@ -4,8 +4,7 @@ import type { AppWebSocket } from '../../websocket/types'
 import { getState } from '../get-state'
 import { membership } from '../membership'
 import { ReadyUpDialog } from '../views/html/ready-up-dialog'
-import { IsInQueue } from '../views/html/is-in-queue'
-import { byPageUrl } from './by-page-url'
+import { queuePageUrl } from './queue-page-url'
 import { queueParts } from './queue-parts'
 import { sendToPages } from './send-to-pages'
 import { sharedParts } from './shared-parts'
@@ -15,18 +14,19 @@ import { sharedParts } from './shared-parts'
 // renders is not overwritten by this older render.
 export async function render(gateway: Gateway, socket: AppWebSocket, previousUrl?: string) {
   const client = gateway.to({ socket })
-  const queue = await byPageUrl(socket.currentUrl)
+  const queue = await queuePageUrl.queue(socket.currentUrl)
   if (!queue) {
     return
   }
 
-  const fragments = await queueParts(queue, { slots: 'all', counts: true, preReady: true })
-  // a preloaded queue page may be stale on who is in the queue
-  fragments.push({
-    key: 'is-in-queue',
-    render: ({ steamId }) => IsInQueue({ queue: queue._id, actor: steamId }),
+  // a preloaded queue page may be stale on who is in the queue and what they voted for
+  const fragments = await queueParts(queue, {
+    slots: 'all',
+    counts: true,
+    preReady: true,
+    membership: true,
   })
-  if (!(await byPageUrl(previousUrl))) {
+  if (!(await queuePageUrl.queue(previousUrl))) {
     fragments.push(
       ...sharedParts({
         substitutionRequests: true,
@@ -38,13 +38,17 @@ export async function render(gateway: Gateway, socket: AppWebSocket, previousUrl
       }),
     )
   }
+  fragments.push({
+    key: 'ready-up-dialog',
+    render: async ({ steamId }) => {
+      if (!steamId || (await getState(queue._id)) !== QueueState.ready) {
+        return undefined
+      }
+      const member = await membership(steamId)
+      return member?.queue.equals(queue._id) && !member.ready
+        ? await ReadyUpDialog.show(steamId, queue._id)
+        : undefined
+    },
+  })
   sendToPages(client, fragments)
-
-  const steamId = socket.player?.steamId
-  if (steamId && (await getState(queue._id)) === QueueState.ready) {
-    const member = await membership(steamId)
-    if (member?.queue.equals(queue._id) && !member.ready) {
-      socket.send(await ReadyUpDialog.show(steamId, queue._id))
-    }
-  }
 }

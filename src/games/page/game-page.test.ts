@@ -46,20 +46,19 @@ vi.mock('../views/html/logs-link', () => ({ LogsLink: logsLink }))
 vi.mock('../views/html/demo-link', () => ({ DemoLink: () => '<div id="demo"></div>' }))
 vi.mock('../views/html/game-event-list', () => ({
   GameEventList: {
-    replace: () => '<div id="events"></div>',
+    replace: () => '<div id="event-list"></div>',
     append: (props: { event: { at: Date } }) =>
-      `<div id="events" data-at="${props.event.at.getTime()}"></div>`,
+      `<div id="event" data-at="${props.event.at.getTime()}"></div>`,
   },
 }))
 vi.mock('../views/html/admin-toolbox', () => ({
   AdminToolbox: {
-    rconConnect: () => '<div id="admin-toolbox" data-rcon></div>',
-    gameControlButtons: () => '<div id="admin-toolbox" data-buttons></div>',
+    rconConnect: () => '<div id="admin-rcon-connect"></div>',
+    gameControlButtons: () => '<div id="admin-game-control-buttons"></div>',
   },
 }))
 
 import { Gateway } from '../../websocket/gateway'
-import { gamePageParts } from './game-page-parts'
 import { gamePage } from '.'
 
 const alice = '76561198000000001' as SteamId64
@@ -119,7 +118,19 @@ async function received(socket: AppWebSocket) {
   return messages(socket).flatMap(msg => [...msg.matchAll(/id="([^"]+)"/g)].map(m => m[1]))
 }
 
-const keys = (game: GameModel) => gamePageParts(game).map(({ key }) => key)
+// the live elements of game 10's page, which has a slot on each team
+const livePage = [
+  'state',
+  'score-blu',
+  'score-red',
+  'logs',
+  'demo',
+  'slot-blu-soldier-0',
+  'slot-red-soldier-0',
+  'connect-info',
+  'event-list',
+]
+const adminToolbox = ['admin-rcon-connect', 'admin-game-control-buttons']
 
 beforeEach(() => {
   clients = new Set()
@@ -135,7 +146,7 @@ describe('gamePageParts', () => {
   it('are each sent when a client opens the page and after a change touching them', async () => {
     const opening = connect('/games/10', admin)
     await gamePage.render(gateway, opening)
-    expect(new Set(await received(opening))).toEqual(new Set(keys(stored)))
+    expect((await received(opening)).sort()).toEqual([...livePage, ...adminToolbox].sort())
 
     const watching = connect('/games/10', admin)
     gamePage.sync(gateway, stored, {
@@ -146,7 +157,10 @@ describe('gamePageParts', () => {
       demoUrl: 'https://demos.tf/1',
       events: [...stored.events, { at: new Date(2), event: GameEventType.gameEnded }] as never,
     })
-    expect(new Set(await received(watching))).toEqual(new Set(keys(stored)))
+    // the event list grows by the new event instead of being replaced
+    expect((await received(watching)).sort()).toEqual(
+      [...livePage.filter(id => id !== 'event-list'), 'event', ...adminToolbox].sort(),
+    )
   })
 })
 
@@ -157,11 +171,7 @@ describe('gamePage.render', () => {
     await gamePage.render(gateway, socket)
 
     expect(findOne).toHaveBeenCalledWith({ number: 10 })
-    expect((await received(socket)).sort()).toEqual(
-      keys(stored)
-        .filter(key => key !== 'admin-toolbox')
-        .sort(),
-    )
+    expect((await received(socket)).sort()).toEqual([...livePage].sort())
     expect(messages(socket).every(msg => msg.startsWith('<!--page:1-->'))).toBe(true)
   })
 
@@ -170,7 +180,7 @@ describe('gamePage.render', () => {
 
     await gamePage.render(gateway, socket)
 
-    expect(await received(socket)).toContain('admin-toolbox')
+    expect(await received(socket)).toEqual(expect.arrayContaining(adminToolbox))
   })
 
   it('drops its parts once the client has moved on to another page', async () => {
@@ -228,9 +238,7 @@ describe('gamePage.sync', () => {
 
     const parts = ['state', 'slot-blu-soldier-0', 'slot-red-soldier-0', 'connect-info']
     expect((await received(viewer)).sort()).toEqual([...parts].sort())
-    expect((await received(adminViewer)).sort()).toEqual(
-      [...parts, 'admin-toolbox', 'admin-toolbox'].sort(),
-    )
+    expect((await received(adminViewer)).sort()).toEqual([...parts, ...adminToolbox].sort())
     expect(await received(elsewhere)).toEqual([])
   })
 

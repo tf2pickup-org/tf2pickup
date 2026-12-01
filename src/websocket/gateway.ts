@@ -249,11 +249,18 @@ class BroadcastOperator {
   }
 
   send(message: MessageFn, options: { key?: string } = {}) {
+    this.sendAll([{ message, ...options }])
+  }
+
+  // several messages to the same recipients, each with its own key
+  sendAll(messages: { message: MessageFn; key?: string | undefined }[]) {
     const recipients = this.sockets()
+    // lets the client drop messages addressed to a page it has already left
+    const pageScoped = !!this.filters.urls || !!this.filters.socket
     for (const socket of recipients) {
-      // lets the client drop messages addressed to a page it has already left
-      const pageScoped = !!this.filters.urls || !!this.filters.socket
-      void send(socket, message, pageScoped ? pageTag(socket) : '', options.key)
+      for (const { message, key } of messages) {
+        void send(socket, message, pageScoped ? pageTag(socket) : '', key)
+      }
     }
     broadcastRecipients.record(recipients.length)
   }
@@ -264,12 +271,14 @@ class BroadcastOperator {
   }
 
   private sockets() {
-    return [...(this.app.websocketServer.clients as Set<AppWebSocket>)].filter(socket => {
-      const { socket: only } = this.filters
-      if (only && (socket !== only.socket || socket.page !== only.page)) {
-        return false
-      }
-
+    const clients = this.app.websocketServer.clients as Set<AppWebSocket>
+    const { socket: only } = this.filters
+    const candidates = only
+      ? clients.has(only.socket) && only.socket.page === only.page
+        ? [only.socket]
+        : []
+      : [...clients]
+    return candidates.filter(socket => {
       if (
         'authenticated' in this.filters &&
         Boolean(socket.player) !== this.filters.authenticated
