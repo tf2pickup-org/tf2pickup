@@ -86,7 +86,6 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
       'tf2pickup.game.number': game.number,
     })
 
-    let upload: Promise<void> | undefined
     switch (event.type) {
       case 'player connected':
         events.emit('match/player:connected', {
@@ -105,7 +104,7 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
       case 'invalid player':
         return game.number
       case 'game over':
-        upload = scheduleUploadLogs(game.number).catch(logError)
+        void scheduleUploadLogs(game.number).catch(logError)
         break
     }
 
@@ -159,7 +158,6 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
       }
     }
 
-    await upload
     return game.number
   })
 }

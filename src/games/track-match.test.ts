@@ -220,12 +220,14 @@ describe('trackMatch', () => {
       new Promise<void>(resolve => (scheduled = resolve)),
     )
     await feed([roundStart('17:30:00')])
-    const tracked = trackMatch(logSecret, gameOver('17:40:00'))
-    await vi.waitFor(() => {
-      expect(store.game['state']).toBe('ended')
-    })
+    await feed([
+      gameOver('17:40:00'),
+      at('17:40:00', 'Team "Red" final score "1" with "6" players'),
+      at('17:40:00', 'Team "Blue" final score "0" with "6" players'),
+    ])
+    expect(store.game['state']).toBe('ended')
+    expect(store.game.score).toEqual({ blu: 0, red: 1 })
     scheduled()
-    await expect(tracked).resolves.toBe(gameNumber)
   })
 
   it('counts an accepted line even if applying it fails', async () => {
