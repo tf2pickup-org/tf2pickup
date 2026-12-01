@@ -118,6 +118,7 @@
     "cpy-cli": "7.0.0",
     "eslint": "10.15.0",
     "globals": "17.14.0",
+    "jsdom": "31.0.1",
     "lorem-ipsum": "3.0.0",
     "node-html-parser": "9.0.7",
     "pino-princess": "1.6.3",

@@ -3,11 +3,14 @@ import htmx from './htmx'
 import { isFocusable } from './is-focusable'
 import { onLoadWithAttr } from './on-load-with-attr'
 import { mobile } from './mobile'
+import { chatMarkup } from '../../queues/views/html/chat-markup.js'
 
-const openerSelector = '[data-queue-sheet-open]'
-const sheetSelector = '#queue-sheet'
-const closeSelector = '[data-queue-sheet-close]'
-const searchSelector = '[data-online-search]'
+const openerSelector = `[${chatMarkup.openerAttr}]`
+const sheetSelector = `#${chatMarkup.sheetId}`
+const openSheetSelector = `${sheetSelector}[${chatMarkup.openAttr}]`
+const closeSelector = `[${chatMarkup.closeAttr}]`
+const searchSelector = `[${chatMarkup.onlineSearchAttr}]`
+const composerSelector = `[${chatMarkup.composerInputAttr}]`
 let opener: HTMLButtonElement | undefined
 
 // CloseWatcher handles Android's system Back without creating an HTMX history entry.
@@ -30,10 +33,10 @@ function updateToolbar(sheet: HTMLElement) {
 }
 
 function filterPlayers(sheet: HTMLElement) {
-  const list = sheet.querySelector('#online-player-list')
+  const list = sheet.querySelector(`#${chatMarkup.onlineListId}`)
   const search = sheet.querySelector<HTMLInputElement>(searchSelector)
-  const empty = sheet.querySelector<HTMLElement>('[data-online-empty]')
-  const noMatch = sheet.querySelector<HTMLElement>('[data-online-no-match]')
+  const empty = sheet.querySelector<HTMLElement>(`[${chatMarkup.onlineEmptyAttr}]`)
+  const noMatch = sheet.querySelector<HTMLElement>(`[${chatMarkup.onlineNoMatchAttr}]`)
   if (!list || !search || !empty || !noMatch) return
 
   const rows = list.querySelectorAll<HTMLLIElement>('li')
@@ -44,13 +47,14 @@ function filterPlayers(sheet: HTMLElement) {
   empty.hidden = rows.length !== 0 || query !== ''
   let matches = 0
   for (const row of rows) {
-    const name = row.querySelector('.online-name')?.textContent ?? ''
+    const name = row.querySelector(`.${chatMarkup.onlineNameClass}`)?.textContent ?? ''
     row.hidden = !name.toLocaleLowerCase().includes(normalizedQuery)
     if (!row.hidden) matches++
-    const you = row.querySelector<HTMLElement>('.online-you')
+    const you = row.querySelector<HTMLElement>(`.${chatMarkup.onlineYouClass}`)
     if (you) {
       you.hidden =
-        row.querySelector('a')?.getAttribute('href') !== `/players/${sheet.dataset['viewer']}`
+        row.querySelector('a')?.getAttribute('href') !==
+        `${chatMarkup.playerHrefPrefix}${sheet.getAttribute(chatMarkup.viewerAttr)}`
     }
   }
   noMatch.hidden = !query || matches > 0
@@ -59,7 +63,7 @@ function filterPlayers(sheet: HTMLElement) {
 }
 
 function updateComposer(sheet: HTMLElement) {
-  const composer = sheet.querySelector<HTMLInputElement>('[data-chat-composer-input]')
+  const composer = sheet.querySelector<HTMLInputElement>(composerSelector)
   if (composer) {
     composer.placeholder = mobile.matches ? 'Write a message…' : 'Send message...'
   }
@@ -70,7 +74,7 @@ function closeSheet(sheet: HTMLElement, restoreFocus = true) {
   closeWatcher = undefined
   layoutObserver?.disconnect()
   layoutObserver = undefined
-  sheet.removeAttribute('data-open')
+  sheet.removeAttribute(chatMarkup.openAttr)
   sheet.removeAttribute('data-expanded')
   sheet.removeAttribute('role')
   sheet.removeAttribute('aria-label')
@@ -85,8 +89,11 @@ function closeSheet(sheet: HTMLElement, restoreFocus = true) {
 }
 
 function openSheet(sheet: HTMLElement, button: HTMLButtonElement) {
-  if (!mobile.matches || sheet.hasAttribute('data-open')) return
-  const tab = button.dataset['queueSheetOpen'] === 'chat' ? 'tab-chat' : 'tab-online-player-list'
+  if (!mobile.matches || sheet.hasAttribute(chatMarkup.openAttr)) return
+  const tab =
+    button.getAttribute(chatMarkup.openerAttr) === chatMarkup.chatOpener
+      ? chatMarkup.chatTabId
+      : chatMarkup.onlineTabId
   const menu = document.getElementById('toggle-nav-menu')
   if (menu?.getAttribute('aria-expanded') === 'true') menu.click()
 
@@ -99,7 +106,7 @@ function openSheet(sheet: HTMLElement, button: HTMLButtonElement) {
   for (const region of document.querySelectorAll('.queue-alerts, #queue-toolbar')) {
     layoutObserver.observe(region)
   }
-  sheet.setAttribute('data-open', '')
+  sheet.setAttribute(chatMarkup.openAttr, '')
   sheet.setAttribute('role', 'dialog')
   sheet.setAttribute('aria-label', 'Chat and online players')
   sheet.setAttribute('aria-modal', 'true')
@@ -121,7 +128,7 @@ function openSheet(sheet: HTMLElement, button: HTMLButtonElement) {
 }
 
 function enableGestures(sheet: HTMLElement) {
-  const handle = sheet.querySelector<HTMLElement>('[data-queue-sheet-handle]')
+  const handle = sheet.querySelector<HTMLElement>(`[${chatMarkup.handleAttr}]`)
   let startY = 0
   handle?.addEventListener('pointerdown', event => {
     startY = event.clientY
@@ -137,7 +144,9 @@ function enableGestures(sheet: HTMLElement) {
     }
   })
 
-  const adminChat = sheet.querySelector<HTMLElement>('#chat[data-is-admin]')
+  const adminChat = sheet.querySelector<HTMLElement>(
+    `#${chatMarkup.chatId}[${chatMarkup.adminAttr}]`,
+  )
   if (!adminChat) return
   let press: ReturnType<typeof setTimeout> | undefined
   let pressStart: PointerEvent | undefined
@@ -157,9 +166,13 @@ function enableGestures(sheet: HTMLElement) {
     }
     revealPointer = undefined
     if (!mobile.matches || event.pointerType !== 'touch') return
-    if (!(event.target instanceof Element) || event.target.closest('.delete-btn')) return
+    if (
+      !(event.target instanceof Element) ||
+      event.target.closest(`.${chatMarkup.deleteButtonClass}`)
+    )
+      return
     adminChat.querySelector('[data-delete-revealed]')?.removeAttribute('data-delete-revealed')
-    const message = event.target.closest('.chat-message')
+    const message = event.target.closest(`.${chatMarkup.messageClass}`)
     if (!message) return
     pressStart = event
     press = setTimeout(() => {
@@ -202,15 +215,13 @@ function enableGestures(sheet: HTMLElement) {
   })
 }
 
-onLoadWithAttr('data-queue-sheet', sheet => {
+onLoadWithAttr(chatMarkup.sheetAttr, sheet => {
   updateComposer(sheet)
   enableGestures(sheet)
   if (!mobile.matches) {
     // Wait for tabs.ts to reveal #tab-chat; focusing a display:none input is a no-op.
     queueMicrotask(() => {
-      sheet
-        .querySelector<HTMLInputElement>('[data-chat-composer-input]')
-        ?.focus({ preventScroll: true })
+      sheet.querySelector<HTMLInputElement>(composerSelector)?.focus({ preventScroll: true })
     })
   }
 
@@ -248,11 +259,11 @@ document.addEventListener('click', event => {
   if (!sheet) return
   const button = event.target.closest<HTMLButtonElement>(openerSelector)
   if (button) openSheet(sheet, button)
-  if (event.target.matches('[data-queue-sheet-scrim]')) closeSheet(sheet)
+  if (event.target.matches(`[${chatMarkup.scrimAttr}]`)) closeSheet(sheet)
 })
 
 document.addEventListener('keydown', event => {
-  const sheet = document.querySelector<HTMLElement>(`${sheetSelector}[data-open]`)
+  const sheet = document.querySelector<HTMLElement>(openSheetSelector)
   if (!sheet || event.defaultPrevented || document.querySelector('dialog:modal')) return
   if (event.key === 'Escape') {
     event.preventDefault()
@@ -274,14 +285,14 @@ document.addEventListener('keydown', event => {
 mobile.addEventListener('change', () => {
   const sheet = document.querySelector<HTMLElement>(sheetSelector)
   if (!sheet) return
-  if (!mobile.matches && sheet.hasAttribute('data-open')) closeSheet(sheet, false)
+  if (!mobile.matches && sheet.hasAttribute(chatMarkup.openAttr)) closeSheet(sheet, false)
   updateComposer(sheet)
   filterPlayers(sheet)
   sheet.dispatchEvent(new Event('queue-sheet:change', { bubbles: true }))
 })
 
 function syncViewport() {
-  const sheet = document.querySelector<HTMLElement>(`${sheetSelector}[data-open]`)
+  const sheet = document.querySelector<HTMLElement>(openSheetSelector)
   if (!sheet) return
   updateToolbar(sheet)
   updateViewport(sheet)
@@ -298,7 +309,7 @@ htmx.onLoad(element => {
 
 htmx.on('htmx:beforeCleanupElement', event => {
   const target = event.target
-  if (target instanceof HTMLElement && target.matches(`${sheetSelector}[data-open]`)) {
+  if (target instanceof HTMLElement && target.matches(openSheetSelector)) {
     closeSheet(target, false)
   }
 })

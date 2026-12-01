@@ -2,6 +2,7 @@ import { collections } from '../../../database/collections'
 import { playerAvatarUrl } from '../../../shared/player-avatar-url'
 import { PlayerRole } from '../../../database/models/player.model'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
+import { chatMarkup } from './chat-markup'
 
 interface OnlinePlayer {
   steamId: SteamId64
@@ -20,13 +21,13 @@ export async function OnlinePlayerList() {
     .toArray()
 
   return (
-    <ul class="online-player-list fade-scroll" id="online-player-list" data-fade-scroll>
+    <ul class="online-player-list fade-scroll" id={chatMarkup.onlineListId} data-fade-scroll>
       {onlinePlayers.map(player => {
         const isAdmin = player.roles?.includes(PlayerRole.admin) ?? false
         return (
           <li>
             <a
-              href={`/players/${player.steamId}`}
+              href={`${chatMarkup.playerHrefPrefix}${player.steamId}`}
               class={isAdmin ? 'admin' : undefined}
               preload="mousedown"
             >
@@ -38,10 +39,10 @@ export async function OnlinePlayerList() {
                 loading="lazy"
                 class="online-avatar lg:hidden"
               />
-              <span class="online-name" safe>
+              <span class={chatMarkup.onlineNameClass} safe>
                 {player.name}
               </span>
-              <span class="online-you lg:hidden" hidden>
+              <span class={`${chatMarkup.onlineYouClass} lg:hidden`} hidden>
                 (you)
               </span>
               {isAdmin && <span class="online-admin-tag lg:hidden">ADMIN</span>}

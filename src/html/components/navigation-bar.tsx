@@ -19,6 +19,7 @@ import { configuration } from '../../configuration'
 import { environment } from '../../environment'
 import { playerAvatarUrl } from '../../shared/player-avatar-url'
 import { isCurrentPage } from '../is-current-page'
+import { chatMarkup } from '../../queues/views/html/chat-markup'
 
 export function NavigationBar(props: { wide?: boolean; queueOnlineCount?: JSX.Element } = {}) {
   const user = requestContext.get('user')
@@ -71,22 +72,22 @@ export function NavigationBar(props: { wide?: boolean; queueOnlineCount?: JSX.El
               class="queue-header-action relative"
               aria-label="Open chat"
               aria-haspopup="dialog"
-              aria-controls="queue-sheet"
+              aria-controls={chatMarkup.sheetId}
               aria-expanded="false"
-              data-queue-sheet-open="chat"
+              {...{ [chatMarkup.openerAttr]: chatMarkup.chatOpener }}
               data-umami-event="chat-sheet-open"
               data-umami-event-tab="chat"
             >
               <IconMessageCircle size={24} />
-              <span class="queue-chat-badge" data-chat-badge hidden></span>
+              <span class="queue-chat-badge" {...{ [chatMarkup.badgeAttr]: true }} hidden></span>
             </button>
             <button
               type="button"
               class="queue-header-action"
               aria-haspopup="dialog"
-              aria-controls="queue-sheet"
+              aria-controls={chatMarkup.sheetId}
               aria-expanded="false"
-              data-queue-sheet-open="online"
+              {...{ [chatMarkup.openerAttr]: 'online' }}
               data-umami-event="online-sheet-open"
               data-umami-event-tab="online"
             >
