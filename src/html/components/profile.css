@@ -1,0 +1,60 @@
+@layer components {
+  #profile {
+    --profile-menu-duration: 100ms;
+
+    &[data-open] {
+      --profile-menu-duration: 150ms;
+    }
+
+    #profile-menu-icon-wrapper,
+    #profile-menu-icon,
+    #profile-menu-icon-overlay,
+    #profile-menu {
+      transition-duration: var(--profile-menu-duration);
+      transition-timing-function: ease-in-out;
+    }
+
+    #profile-menu-icon-wrapper {
+      transition-property: rotate;
+    }
+
+    #profile-menu-icon,
+    #profile-menu-icon-overlay {
+      transition-property: opacity;
+    }
+
+    #profile-menu-icon-overlay {
+      opacity: 0;
+    }
+
+    #profile-menu {
+      display: none;
+      scale: 1 0;
+      transition-property: scale, display;
+      transition-behavior: allow-discrete;
+    }
+
+    &[data-open] {
+      #profile-menu-icon-wrapper {
+        rotate: 45deg;
+      }
+
+      #profile-menu-icon {
+        opacity: 0;
+      }
+
+      #profile-menu-icon-overlay {
+        opacity: 1;
+      }
+
+      #profile-menu {
+        display: block;
+        scale: 1 1;
+
+        @starting-style {
+          scale: 1 0;
+        }
+      }
+    }
+  }
+}
