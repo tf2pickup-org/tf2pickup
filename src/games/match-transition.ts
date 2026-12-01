@@ -52,7 +52,7 @@ export function matchTransition(
       // Game servers log Round_Start on map load and on every round; the
       // lifecycle ignores the starts that don't apply.
       const commands: MatchCommand[] = [{ type: 'start' }]
-      let next: MatchState = { ...omit(state, ['round']), seenRoundStart: true }
+      let next: MatchState = { ...state, seenRoundStart: true }
 
       if (state.swapPending) {
         commands.push({

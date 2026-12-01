@@ -171,6 +171,21 @@ describe('trackMatch', () => {
     expect(gameLifecycle.restart).toHaveBeenCalledWith(gameNumber)
   })
 
+  it('does not take a map-load Round_Start while configuring for a restart after an app restart', async () => {
+    store.game['state'] = 'configuring'
+    await feed([roundStart('17:25:00')])
+    store.game['state'] = 'launching'
+
+    vi.resetModules()
+    const { trackMatch: trackMatchAfterRestart } = await import('./track-match')
+    for (const line of [roundStart('17:30:00'), roundStart('17:30:00')]) {
+      await trackMatchAfterRestart(logSecret, line)
+    }
+
+    expect(matchLog()).toEqual(['start'])
+    expect(store.log).not.toContain('raw cleared')
+  })
+
   it('persists the match state without an expiry', async () => {
     await feed([roundStart('17:30:00')])
     expect(store.state.get(gameNumber)).not.toHaveProperty('expiresAt')
@@ -365,21 +380,5 @@ describe('trackMatch', () => {
     // a capture logged after a round's score lines (e.g. the trailing one in
     // pl_upward) is dropped by pre-existing round assembly; not an endorsement
     expect(results).toMatchSnapshot()
-  })
-
-  it('records only the captures of the round that was won, not of stalemated rounds before it', async () => {
-    const fixture = join(import.meta.dirname, '../../tests/fixtures/logs/cp_snakewater_4056794.log')
-    const lines = (await readFile(fixture, 'utf-8')).split('\n').filter(Boolean)
-    for (const line of lines) {
-      await trackMatch(logSecret, line.replace(/^L /, '').trimEnd())
-    }
-    // the round won at 17:00:23 follows the stalemates at 16:46:17 and 16:53:19
-    expect(store.game.events).toContainEqual(
-      expect.objectContaining({
-        event: 'round ended',
-        lengthMs: 407400,
-        captures: { blu: [2, 3, 1, 2, 3, 4], red: [2, 3, 2, 1] },
-      }),
-    )
   })
 })

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { ValueType } from '@opentelemetry/api'
 import { omit } from 'es-toolkit'
 import { collections } from '../database/collections'
-import type { GameNumber } from '../database/models/game.model'
+import { GameState, type GameNumber } from '../database/models/game.model'
 import { events } from '../events'
 import { logger } from '../logger'
 import { meter } from '../otel'
@@ -11,7 +11,6 @@ import { scheduleUploadLogs } from '../logs-tf/schedule-upload-logs'
 import { decodeLogLine, type LogLineEvent } from './decode-log-line'
 import { gameLogSink } from './game-log-sink'
 import { gameLifecycle } from './lifecycle'
-import { runningGameStates } from './lifecycle/running-game-states'
 import { matchTrackerMutex } from './match-tracker-mutex'
 import { matchTransition, type MatchState } from './match-transition'
 import { update } from './update'
@@ -21,6 +20,8 @@ const eventCounter = meter.createCounter('tf2pickup.games.events.count', {
   unit: '1',
   valueType: ValueType.INT,
 })
+
+const liveGameStates = [GameState.launching, GameState.started]
 
 const roundEvents = new Set<LogLineEvent['type']>([
   'round start',
@@ -109,7 +110,7 @@ async function apply(logSecret: string, line: string): Promise<GameNumber | unde
     }
 
     const roundEvent = roundEvents.has(event.type)
-    if (roundEvent && !runningGameStates.includes(game.state)) {
+    if (roundEvent && !liveGameStates.includes(game.state)) {
       return game.number
     }
 
