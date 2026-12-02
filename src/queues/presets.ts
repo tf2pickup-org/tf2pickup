@@ -3,7 +3,14 @@ import type { MapPoolEntry } from '../database/models/map-pool-entry.model'
 import type { createQueueSchema } from '../database/models/queue.model'
 import { Gamemode } from '../shared/types/gamemode'
 
-export type QueuePreset = z.input<typeof createQueueSchema> & { maps: MapPoolEntry[] }
+export type QueuePreset = z.input<typeof createQueueSchema> & {
+  maps: MapPoolEntry[]
+  // the admin panel lists presets under these headings, in this array's order
+  group: '6v6' | '9v9 · Highlander' | 'Other formats'
+  // what the preset is, whatever admins rename the queue to
+  eyebrow: string
+  description: string
+}
 
 // Map pools are the maps most played on live tf2pickup.org instances (and on logs.tf for bball);
 // exec configs come from https://github.com/ETF2L/gameserver-configs. ETF2L has no 4v4 or
@@ -89,13 +96,9 @@ export const queuePresets: QueuePreset[] = [
     gamemode: Gamemode.sixes,
     launchMode: 'auto',
     maps: sixesMaps,
-  },
-  {
-    slug: 'captain-6v6',
-    name: '👑 6v6',
-    gamemode: Gamemode.sixes,
-    launchMode: 'captain',
-    maps: sixesMaps,
+    group: '6v6',
+    eyebrow: '6v6 · Auto',
+    description: 'Skill-balanced classic sixes.',
   },
   {
     slug: 'auto-6v6-restricted',
@@ -104,6 +107,19 @@ export const queuePresets: QueuePreset[] = [
     launchMode: 'auto',
     ...restricted,
     maps: sixesMaps,
+    group: '6v6',
+    eyebrow: '6v6 · Auto · Restricted',
+    description: 'Verified, rated players only.',
+  },
+  {
+    slug: 'captain-6v6',
+    name: '👑 6v6',
+    gamemode: Gamemode.sixes,
+    launchMode: 'captain',
+    maps: sixesMaps,
+    group: '6v6',
+    eyebrow: '6v6 · Captain',
+    description: 'Captains draft both teams.',
   },
   {
     slug: 'auto-9v9',
@@ -111,13 +127,9 @@ export const queuePresets: QueuePreset[] = [
     gamemode: Gamemode.highlander,
     launchMode: 'auto',
     maps: highlanderMaps,
-  },
-  {
-    slug: 'captain-9v9',
-    name: '👑 9v9',
-    gamemode: Gamemode.highlander,
-    launchMode: 'captain',
-    maps: highlanderMaps,
+    group: '9v9 · Highlander',
+    eyebrow: '9v9 · Auto',
+    description: 'Skill-balanced highlander.',
   },
   {
     slug: 'auto-9v9-restricted',
@@ -126,6 +138,19 @@ export const queuePresets: QueuePreset[] = [
     launchMode: 'auto',
     ...restricted,
     maps: highlanderMaps,
+    group: '9v9 · Highlander',
+    eyebrow: '9v9 · Auto · Restricted',
+    description: 'Verified, rated players only.',
+  },
+  {
+    slug: 'captain-9v9',
+    name: '👑 9v9',
+    gamemode: Gamemode.highlander,
+    launchMode: 'captain',
+    maps: highlanderMaps,
+    group: '9v9 · Highlander',
+    eyebrow: '9v9 · Captain',
+    description: 'Captains draft both teams.',
   },
   {
     slug: 'auto-bball',
@@ -133,6 +158,9 @@ export const queuePresets: QueuePreset[] = [
     gamemode: Gamemode.bball,
     launchMode: 'auto',
     maps: bballMaps,
+    group: 'Other formats',
+    eyebrow: 'BBall · Auto',
+    description: '2v2 soldiers, ball maps.',
   },
   {
     slug: 'auto-ultiduo',
@@ -140,6 +168,9 @@ export const queuePresets: QueuePreset[] = [
     gamemode: Gamemode.ultiduo,
     launchMode: 'auto',
     maps: ultiduoMaps,
+    group: 'Other formats',
+    eyebrow: 'Ultiduo · Auto',
+    description: 'Soldier and medic duos.',
   },
   {
     slug: 'auto-4v4',
@@ -147,6 +178,9 @@ export const queuePresets: QueuePreset[] = [
     gamemode: Gamemode.fours,
     launchMode: 'auto',
     maps: foursMaps,
+    group: 'Other formats',
+    eyebrow: '4v4 · Auto',
+    description: 'Skill-balanced KOTH fours.',
   },
   {
     slug: 'auto-ultitrio',
@@ -154,5 +188,8 @@ export const queuePresets: QueuePreset[] = [
     gamemode: Gamemode.ultitrio,
     launchMode: 'auto',
     maps: ultitrioMaps,
+    group: 'Other formats',
+    eyebrow: 'Ultitrio · Auto',
+    description: 'Scout, soldier, medic trios.',
   },
 ]

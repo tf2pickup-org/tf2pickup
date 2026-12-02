@@ -12,10 +12,13 @@ import { list } from './list'
 import { listEnabled } from './list-enabled'
 import { membership } from './membership'
 import { playerCounts } from './player-counts'
+import { presetChanges } from './preset-changes'
+import { presetOf } from './preset-of'
 import { queuePageUrl } from './page/queue-page-url'
 import { remove } from './remove'
 import { reorder } from './reorder'
 import { removePlayer } from './remove-player'
+import { resetToPreset } from './reset-to-preset'
 import { resolveWhitelistId } from './resolve-whitelist-id'
 import { update } from './update'
 
@@ -34,10 +37,13 @@ export const queues = {
   listEnabled,
   membership,
   playerCounts,
+  presetChanges,
+  presetOf,
   queuePageUrl,
   remove,
   reorder,
   removePlayer,
+  resetToPreset,
   resolveWhitelistId,
   update,
 } as const

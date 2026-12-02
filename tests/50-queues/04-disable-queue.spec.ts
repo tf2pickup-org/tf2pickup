@@ -10,11 +10,12 @@ queues('disabling a queue kicks its players @multi-queue', async ({ queues, user
   await player.goto()
   await player.slot('soldier-1').join()
   await admin.goto()
-  await expect(admin.row(slug)).toContainText('1/4')
+  await expect(admin.row(slug)).toContainText('1/4 in queue')
+  await expect(admin.enabledSwitch(slug)).toHaveAttribute('data-confirm-change', /1 player is/)
 
   await admin.disable(slug)
   await admin.expectFlash(`Queue ${slug} disabled`)
-  await expect(admin.row(slug)).toContainText('0/4')
+  await expect(admin.row(slug)).toContainText('Disabled')
 
   await player.goto()
   await expect(player.page.getByLabel(/^Queue slot /)).not.toHaveCount(4)

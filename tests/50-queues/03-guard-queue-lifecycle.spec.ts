@@ -24,9 +24,31 @@ queues('cannot delete an enabled queue @multi-queue', async ({ queues, users }) 
   const { slug } = await queues.create({ template: 'auto-bball', enable: true })
   const page = await users.getAdmin().page()
   const admin = new AdminQueuesPage(page)
-  await admin.goto()
-  await expect(admin.row(slug).getByRole('button', { name: `Delete queue ${slug}` })).toBeDisabled()
+  await page.goto(`/admin/queues/${slug}`)
+  await expect(admin.deleteButton(slug)).toBeDisabled()
 
   await page.request.post(`/admin/queues/${slug}/delete`)
   expect(await admin.isEnabled(slug)).toBe(true)
+})
+
+queues('cannot delete a preset queue @multi-queue', async ({ users }) => {
+  const page = await users.getAdmin().page()
+  const admin = new AdminQueuesPage(page)
+  await page.goto('/admin/queues/auto-bball')
+  await expect(admin.deleteButton('auto-bball')).toHaveCount(0)
+
+  await page.request.post('/admin/queues/auto-bball/delete')
+  await admin.goto()
+  await expect(admin.row('auto-bball')).toHaveCount(1)
+})
+
+queues('reserves preset slugs for custom queues @multi-queue', async ({ users }) => {
+  const page = await users.getAdmin().page()
+  await page.request.post('/admin/queues', {
+    form: { template: '', slug: 'auto-ultitrio', name: 'x', gamemode: '6v6' },
+  })
+  const admin = new AdminQueuesPage(page)
+  await admin.goto()
+  await expect(admin.row('auto-ultitrio')).toContainText('Ultitrio · Auto')
+  await expect(admin.row('auto-ultitrio')).not.toContainText('Custom')
 })

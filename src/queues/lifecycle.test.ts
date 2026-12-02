@@ -87,7 +87,7 @@ describe('create()', () => {
 
     const queue = await create(
       {
-        slug: 'captain-6v6',
+        slug: 'captains',
         name: 'Captains',
         gamemode: '6v6' as never,
         launchMode: 'captain',
@@ -116,6 +116,14 @@ describe('create()', () => {
     await expect(
       create({ slug: 'taken', name: 'x', gamemode: '6v6' as never, launchMode: 'auto' }, [], actor),
     ).rejects.toThrow('queue taken already exists')
+  })
+
+  it.each(['auto-6v6', 'auto-4v4', 'new'])('reserves the %s slug', async slug => {
+    vi.mocked(collections.queues.countDocuments).mockResolvedValue(0)
+    await expect(
+      create({ slug, name: 'x', gamemode: '6v6' as never, launchMode: 'auto' }, [], actor),
+    ).rejects.toThrow(`the ${slug} slug is reserved`)
+    expect(collections.queues.insertOne).not.toHaveBeenCalled()
   })
 
   it('rejects an invalid slug', async () => {
@@ -203,6 +211,12 @@ describe('remove()', () => {
   it('refuses an enabled queue', async () => {
     withQueue({ enabled: true })
     await expect(remove(id, actor)).rejects.toThrow('disable the queue before deleting it')
+    expect(collections.queues.deleteOne).not.toHaveBeenCalled()
+  })
+
+  it('refuses a preset queue', async () => {
+    withQueue({ enabled: false, slug: 'auto-ultiduo', gamemode: 'ultiduo' })
+    await expect(remove(id, actor)).rejects.toThrow('a preset queue cannot be deleted')
     expect(collections.queues.deleteOne).not.toHaveBeenCalled()
   })
 

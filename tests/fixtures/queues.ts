@@ -31,11 +31,10 @@ export const queues = mergeTests(authUsers, waitForEmptyQueue).extend<{
           .replace(/[^a-z0-9]/g, '')
           .slice(-8)}-${testInfo.retry}-${created.length}`
         const page = await admin()
-        await page.create({ slug, name: slug, template, gamemode, launchMode })
+        await page.create({ slug, name: slug, template, gamemode, launchMode, enable })
         await page.expectFlash(`Queue ${slug} added`)
         created.push(slug)
         if (enable) {
-          await page.enable(slug)
           await page.expectFlash(`Queue ${slug} enabled`)
         }
         return { slug }

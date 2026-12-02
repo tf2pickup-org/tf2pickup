@@ -8,7 +8,7 @@ queues('creates a 6v6 captain queue @multi-queue', async ({ queues, users }) => 
   const admin = new AdminQueuesPage(page)
 
   await admin.goto()
-  await expect(admin.row(slug)).toContainText('captain')
+  await expect(admin.row(slug)).toContainText('6v6 · Captain')
 
   await page.goto(`/admin/queues/${slug}`)
   await expect(page.getByText('6v6 · captain')).toBeVisible()

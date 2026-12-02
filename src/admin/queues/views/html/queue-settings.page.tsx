@@ -1,6 +1,6 @@
 import type { QueueModel } from '../../../../database/models/queue.model'
 import { gamemodeConfigs } from '../../../../gamemodes/configs'
-import { IconPlus } from '../../../../html/components/icons'
+import { IconPlus, IconTrash } from '../../../../html/components/icons'
 import { Switch } from '../../../../html/components/switch'
 import { queues } from '../../../../queues'
 import { queueSettingDefault } from '../../../../queues/queue-setting-default'
@@ -23,6 +23,8 @@ const tabs: { tab: Tab; title: string; path: string }[] = [
 
 export async function QueueSettingsPage(props: { queue: QueueModel; tab: Tab }) {
   const { queue } = props
+  const preset = queues.presetOf(queue)
+  const modified = queues.presetChanges(queue).length > 0
   return (
     <Admin activePage="queues">
       <div class="mb-4 flex flex-col gap-1">
@@ -42,10 +44,50 @@ export async function QueueSettingsPage(props: { queue: QueueModel; tab: Tab }) 
           >
             {queue.enabled ? 'Enabled' : 'Disabled'}
           </span>
+          {modified && <span class="setting-modified">Modified</span>}
         </h2>
         <p class="text-sm text-zinc-400" safe>
-          {`${queue.gamemode} · ${queue.launchMode} · slug ${queue.slug}`}
+          {`${preset?.eyebrow ?? `${queue.gamemode} · ${queue.launchMode} · custom`} · slug ${queue.slug}`}
         </p>
+        <div class="mt-2 flex flex-row flex-wrap items-center gap-2">
+          {modified && (
+            <form
+              method="post"
+              action={`/admin/queues/${queue.slug}/reset`}
+              hx-confirm={`Reset ${queue.name} to its preset? Its name, player verification and skill threshold go back to the preset's. Unsaved changes on this page will be lost.`}
+            >
+              <button
+                type="submit"
+                class="button"
+                data-variant="darker"
+                data-size="dense"
+                data-umami-event="reset-queue-to-preset"
+              >
+                Reset to preset
+              </button>
+            </form>
+          )}
+          {!preset && (
+            <form
+              method="post"
+              action={`/admin/queues/${queue.slug}/delete`}
+              hx-confirm={`Delete queue ${queue.name}? This cannot be undone.`}
+            >
+              <button
+                type="submit"
+                class="button"
+                data-variant="darker"
+                data-size="dense"
+                disabled={queue.enabled}
+                title={queue.enabled ? 'Disable the queue to delete it' : undefined}
+                aria-label={`Delete queue ${queue.slug}`}
+              >
+                <IconTrash size={18} />
+                <span>Delete queue</span>
+              </button>
+            </form>
+          )}
+        </div>
       </div>
 
       <nav class="admin-tabs" aria-label="Queue settings">

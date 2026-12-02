@@ -47,6 +47,8 @@ const views: View[] = [
       return (await page.locator('a[href^="/games/"]').first().getAttribute('href')) ?? undefined
     },
   },
+  { name: 'admin-queues', path: () => Promise.resolve('/admin/queues') },
+  { name: 'admin-queues-new', path: () => Promise.resolve('/admin/queues/new') },
 ]
 
 await mkdir(outDir, { recursive: true })

@@ -5,6 +5,7 @@ import 'htmx-ext-head-support'
 
 // internal htmx extensions
 import './close-dropdowns'
+import './confirm-change'
 import './copy-to-clipboard'
 import './countdown'
 import './relative-time'

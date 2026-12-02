@@ -1,10 +1,12 @@
+import type { Children } from '@kitajs/html'
+import { collections } from '../../../../database/collections'
+import type { QueueModel } from '../../../../database/models/queue.model'
+import { QueueState } from '../../../../database/models/queue-state.model'
 import { gamemodeConfigs } from '../../../../gamemodes/configs'
-import { IconPlus, IconTrash } from '../../../../html/components/icons'
+import { IconPlus } from '../../../../html/components/icons'
 import { Switch } from '../../../../html/components/switch'
 import { queues } from '../../../../queues'
-import { QueueSwitcher } from '../../../../queues/views/html/queue-switcher'
 import { queuePresets } from '../../../../queues/presets'
-import { Gamemode } from '../../../../shared/types/gamemode'
 import { Admin } from '../../../views/html/admin'
 import { configuration } from '../../../../configuration'
 import { durationUnit } from '../../../games/duration-unit'
@@ -12,12 +14,13 @@ import { DurationInput } from '../../../views/html/duration-input'
 import { SaveBar } from '../../../views/html/save-bar'
 import { SettingCard } from '../../../views/html/setting-card'
 import { SettingRow } from '../../../views/html/setting-row'
+
 export async function QueuesPage() {
   return (
     <Admin activePage="queues">
       <QueueList />
 
-      <form method="post" action="/admin/all-queues" class="mt-4" data-save-bar>
+      <form method="post" action="/admin/all-queues" class="mt-6" data-save-bar>
         <SettingCard
           title="All queues"
           description="Applies to every queue. Anything specific to one queue is on that queue's page."
@@ -42,51 +45,6 @@ export async function QueuesPage() {
         </SettingCard>
         <SaveBar />
       </form>
-
-      <form method="post" action="/admin/queues" class="admin-panel-set mt-4 flex flex-col gap-2">
-        <h3 class="text-lg font-bold">Add queue</h3>
-        <label for="template">Start from</label>
-        <select
-          id="template"
-          name="template"
-          onchange="this.form.launchMode.value = this.selectedOptions[0].dataset.launchMode ?? 'auto'"
-        >
-          <option value="">Blank</option>
-          {queuePresets.map(preset => (
-            <option value={preset.slug} data-launch-mode={preset.launchMode} safe>
-              {preset.name}
-            </option>
-          ))}
-        </select>
-        <label for="name">Name</label>
-        <input id="name" name="name" type="text" required />
-        <label for="slug">Slug</label>
-        <input
-          id="slug"
-          name="slug"
-          type="text"
-          required
-          pattern="[a-z0-9]+(-[a-z0-9]+)*"
-          data-slug-from="name"
-        />
-        <label for="launchMode">Launch mode</label>
-        <select id="launchMode" name="launchMode">
-          <option value="auto">auto</option>
-          <option value="captain">captain (6v6 and 9v9 only)</option>
-        </select>
-        <label for="gamemode">Gamemode (blank queues only)</label>
-        <select id="gamemode" name="gamemode">
-          {Object.values(Gamemode).map(gamemode => (
-            <option value={gamemode}>{gamemode}</option>
-          ))}
-        </select>
-        <p>
-          <button type="submit" class="button mt-2" data-variant="accent" data-size="dense">
-            <IconPlus size={20} />
-            <span>Add queue</span>
-          </button>
-        </p>
-      </form>
     </Admin>
   )
 }
@@ -99,131 +57,259 @@ const swapList = {
   'hx-select-oob': '#flash-messages',
 }
 
-// Swapped as a whole after every change, so the switcher preview follows the list.
+interface TileState {
+  current: number
+  required: number
+  launching: boolean
+  isDefault: boolean
+  isLastEnabled: boolean
+}
+
+// Swapped as a whole after every change, so the switcher card follows the tiles.
 async function QueueList() {
   const all = await queues.list()
-  const playerCounts = await Promise.all(all.map(queues.playerCounts))
   const enabled = all.filter(queue => queue.enabled)
+  const launching = new Set(
+    (
+      await collections.queueState
+        .find({ state: QueueState.launching }, { projection: { queue: 1 } })
+        .toArray()
+    ).map(({ queue }) => queue.toString()),
+  )
+  const states = new Map<QueueModel, TileState>(
+    await Promise.all(
+      all.map(async queue => {
+        const { current, required } = await queues.playerCounts(queue)
+        return [
+          queue,
+          {
+            current,
+            required,
+            launching: launching.has(queue._id.toString()),
+            isDefault: queue === enabled[0],
+            isLastEnabled: queue.enabled && enabled.length === 1,
+          },
+        ] as const
+      }),
+    ),
+  )
+
+  const bySlug = new Map(all.map(queue => [queue.slug, queue]))
+  const groups = Map.groupBy(queuePresets, ({ group }) => group)
+  const custom = all.filter(queue => !queues.presetOf(queue))
 
   return (
-    <div id="queue-list" class="flex flex-col gap-4">
-      <SettingCard
-        title="Queue switcher"
-        description="What players see at the top of the queue page. The first enabled queue is the default one, served on the front page."
-      >
-        {enabled.length >= 2 ? (
-          <div inert class="admin-queue-switcher-preview">
-            <QueueSwitcher active={enabled[0]!} />
-          </div>
-        ) : (
-          <p class="setting-card-description pb-4">
-            Only one queue is enabled, so the queue page shows no switcher.
-          </p>
-        )}
-      </SettingCard>
+    <div id="queue-list" class="flex flex-col gap-6">
+      <p class="-mt-2 text-sm text-zinc-400" safe>
+        {`${enabled.length} enabled`}
+      </p>
+      <QueueOrder all={all} enabled={enabled} />
 
-      <form id="queue-order" method="post" action="/admin/all-queues/order" {...swapList}></form>
-      <div class="admin-panel-set">
-        <table class="admin-queue-list w-full text-left">
-          <thead>
-            <tr>
-              <th>
-                <span class="sr-only">Order</span>
-              </th>
-              <th>Name</th>
-              <th>Slug</th>
-              <th>Gamemode</th>
-              <th>Launch mode</th>
-              <th>Players</th>
-              <th>Enabled</th>
-              <th>
-                <span class="sr-only">Delete</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody data-queue-order="queue-order">
-            {all.map((queue, i) => (
-              <tr aria-label={`Queue ${queue.slug}`}>
-                <td>
-                  <div class="flex flex-row items-center gap-1">
-                    <span class="admin-queue-drag-handle" data-drag-handle aria-hidden="true">
-                      ⠿
-                    </span>
-                    <MoveButton slug={queue.slug} direction="up" disabled={i === 0} />
-                    <MoveButton
-                      slug={queue.slug}
-                      direction="down"
-                      disabled={i === all.length - 1}
-                    />
-                    <input type="hidden" form="queue-order" name="order[]" value={queue.slug} />
-                  </div>
-                </td>
-                <td>
-                  <a href={`/admin/queues/${queue.slug}`} class="underline" safe>
-                    {queue.name}
-                  </a>
-                </td>
-                <td safe>{queue.slug}</td>
-                <td>{queue.gamemode}</td>
-                <td>{queue.launchMode}</td>
-                <td>
-                  {playerCounts[i]!.current}/
-                  {gamemodeConfigs[queue.gamemode].classes.reduce(
-                    (sum, { count }) => sum + count * 2,
-                    0,
-                  )}
-                </td>
-                <td>
-                  <Switch
-                    id={`queue-${queue.slug}-enabled`}
-                    role="switch"
-                    aria-label={`Queue ${queue.slug} enabled`}
-                    checked={queue.enabled}
-                    disabled={queue.enabled && enabled.length === 1}
-                    hx-post={`/admin/queues/${queue.slug}/${queue.enabled ? 'disable' : 'enable'}`}
-                    hx-trigger="change"
-                    {...swapList}
-                    data-umami-event="toggle-queue"
-                  />
-                </td>
-                <td>
-                  <form
-                    method="post"
-                    action={`/admin/queues/${queue.slug}/delete`}
-                    {...swapList}
-                    hx-confirm={`Delete queue ${queue.name}? This cannot be undone.`}
-                  >
-                    <button
-                      type="submit"
-                      class="text-white disabled:opacity-30"
-                      disabled={queue.enabled}
-                      title={queue.enabled ? 'Disable the queue to delete it' : undefined}
-                      aria-label={`Delete queue ${queue.slug}`}
-                    >
-                      <IconTrash />
-                    </button>
-                  </form>
-                </td>
-              </tr>
+      {[...groups].map(([group, presets]) => {
+        const tiles = presets.flatMap(({ slug }) => {
+          const queue = bySlug.get(slug)
+          return queue && queues.presetOf(queue) ? [queue] : []
+        })
+        return (
+          <QueueGroup
+            title={group}
+            count={`${tiles.filter(queue => queue.enabled).length} of ${tiles.length} enabled`}
+            columns={presets.length}
+          >
+            {tiles.map(queue => (
+              <QueueTile queue={queue} {...states.get(queue)!} />
             ))}
-          </tbody>
-        </table>
-      </div>
+          </QueueGroup>
+        )
+      })}
+
+      <QueueGroup title="Custom queues" count={String(custom.length)} columns={4}>
+        {custom.map(queue => (
+          <QueueTile queue={queue} {...states.get(queue)!} />
+        ))}
+        <a
+          href="/admin/queues/new"
+          class="admin-queue-add-tile"
+          data-umami-event="add-custom-queue"
+        >
+          <IconPlus size={26} />
+          <span>Add custom queue</span>
+          <small>Only if no preset fits.</small>
+        </a>
+      </QueueGroup>
     </div>
   )
 }
 
-function MoveButton(props: { slug: string; direction: 'up' | 'down'; disabled: boolean }) {
+function QueueOrder(props: { all: QueueModel[]; enabled: QueueModel[] }) {
   return (
-    <button
-      type="button"
-      id={`queue-${props.slug}-${props.direction}`}
-      class="text-white disabled:opacity-30"
-      disabled={props.disabled}
-      aria-label={`Move queue ${props.slug} ${props.direction}`}
-      data-move={props.direction}
+    <SettingCard
+      title="Queue switcher"
+      description="Enabled queues, in the order players see them. The first one is the default, served on the front page. Drag a queue, or focus it and use the arrow keys, to reorder."
     >
-      {props.direction === 'up' ? '↑' : '↓'}
-    </button>
+      <form id="queue-order" method="post" action="/admin/all-queues/order" {...swapList}></form>
+      <ol class="admin-queue-order" data-queue-order="queue-order" aria-label="Queue order">
+        {props.enabled.map((queue, i) => (
+          <li
+            id={`queue-order-${queue.slug}`}
+            class="admin-queue-order-item"
+            tabindex="0"
+            aria-label={`Queue order ${queue.slug}`}
+            aria-description="Use the left and right arrow keys to move it"
+          >
+            <span class="admin-queue-drag-handle" data-drag-handle aria-hidden="true">
+              ⠿
+            </span>
+            <span safe>{queue.name}</span>
+            {i === 0 && (
+              <span class="admin-queue-tag" data-variant="default">
+                Default
+              </span>
+            )}
+            <input type="hidden" form="queue-order" name="order[]" value={queue.slug} />
+          </li>
+        ))}
+      </ol>
+      {/* disabled queues keep their order, after the enabled ones */}
+      {props.all
+        .filter(queue => !queue.enabled)
+        .map(queue => (
+          <input type="hidden" form="queue-order" name="order[]" value={queue.slug} />
+        ))}
+      {props.enabled.length < 2 && (
+        <p class="setting-card-description pb-4">
+          Only one queue is enabled, so the queue page shows no switcher.
+        </p>
+      )}
+    </SettingCard>
+  )
+}
+
+function QueueGroup(props: { title: string; count: string; columns: number; children: Children }) {
+  return (
+    <section class="flex flex-col gap-3" aria-label={props.title}>
+      <div class="flex flex-row items-baseline gap-3">
+        <h3 class="admin-queue-group-title" safe>
+          {props.title}
+        </h3>
+        <span class="text-sm text-zinc-500" safe>
+          {props.count}
+        </span>
+      </div>
+      <div class="admin-queue-grid" data-columns={props.columns}>
+        {props.children}
+      </div>
+    </section>
+  )
+}
+
+function QueueTile(props: { queue: QueueModel } & TileState) {
+  const { queue } = props
+  const preset = queues.presetOf(queue)
+  const changes = queues.presetChanges(queue)
+  const lockReason = !queue.enabled
+    ? undefined
+    : props.launching
+      ? 'The queue is launching a game'
+      : props.isLastEnabled
+        ? 'At least one queue must stay enabled'
+        : undefined
+  const players = props.current === 1 ? '1 player is' : `${props.current} players are`
+  const settingsUrl = `/admin/queues/${queue.slug}`
+  const launchMode = queue.launchMode === 'auto' ? 'Auto' : 'Captain'
+  const noConfigs = queue.maps.length > 0 && queue.maps.every(({ execConfig }) => !execConfig)
+
+  return (
+    <article
+      class="admin-queue-tile"
+      data-enabled={queue.enabled ? '' : undefined}
+      aria-label={`Queue ${queue.slug}`}
+    >
+      <div class="flex flex-row items-start gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="admin-queue-tile-eyebrow">
+            {!preset && <span class="admin-queue-tag">Custom</span>}
+            <span safe>{preset?.eyebrow ?? `${queue.gamemode} · ${launchMode}`}</span>
+          </div>
+          <a href={settingsUrl} class="admin-queue-tile-name" safe>
+            {queue.name}
+          </a>
+        </div>
+        <span class="mt-1" title={lockReason}>
+          <Switch
+            id={`queue-${queue.slug}-enabled`}
+            role="switch"
+            aria-label={`Queue ${queue.slug} enabled`}
+            checked={queue.enabled}
+            disabled={!!lockReason}
+            hx-post={`/admin/queues/${queue.slug}/${queue.enabled ? 'disable' : 'enable'}`}
+            hx-trigger="change"
+            {...swapList}
+            data-confirm-change={
+              queue.enabled && props.current > 0
+                ? `Disable ${queue.name}? ${players} in this queue. Disabling it removes them from the queue; they can join another one.`
+                : undefined
+            }
+            data-umami-event="toggle-queue"
+          />
+        </span>
+      </div>
+      {!!preset && (
+        <p class="admin-queue-tile-description" safe>
+          {preset.description}
+        </p>
+      )}
+      <dl class="admin-queue-tile-options">
+        <dt>Require player verification</dt>
+        <dd data-modified={changes.includes('requireVerification') ? '' : undefined}>
+          {queue.requireVerification ? 'On' : 'Off'}
+        </dd>
+        {queue.launchMode === 'auto' && gamemodeConfigs[queue.gamemode].autoBalance && (
+          <>
+            <dt>Player skill threshold</dt>
+            <dd data-modified={changes.includes('skillThreshold') ? '' : undefined} safe>
+              {queue.skillThreshold === null ? 'Off' : String(queue.skillThreshold)}
+            </dd>
+          </>
+        )}
+        {queue.launchMode === 'captain' && (
+          <>
+            <dt>Pick timeout</dt>
+            <dd safe>{durationUnit.label(queue.pickTimeout)}</dd>
+          </>
+        )}
+        <dt>Maps</dt>
+        <dd safe>{`${queue.maps.length}${noConfigs ? ' · no configs' : ''}`}</dd>
+      </dl>
+      {queue.enabled && props.isLastEnabled && (
+        <p class="text-alert text-xs">At least one queue must stay enabled</p>
+      )}
+      <div class="admin-queue-tile-footer">
+        {queue.enabled && (
+          <span class="admin-queue-tile-count" safe>
+            {`${props.current}/${props.required} in queue`}
+          </span>
+        )}
+        {props.launching && (
+          <span class="admin-queue-tag" data-variant="warn">
+            Launching
+          </span>
+        )}
+        {props.isDefault && (
+          <span class="admin-queue-tag" data-variant="default">
+            Default
+          </span>
+        )}
+        {changes.length > 0 && (
+          <span class="admin-queue-tag" data-variant="modified">
+            Modified
+          </span>
+        )}
+        {!queue.enabled && <span>Disabled</span>}
+        <a href={settingsUrl} class="ml-auto text-zinc-200 underline underline-offset-3">
+          Settings →
+        </a>
+      </div>
+    </article>
   )
 }

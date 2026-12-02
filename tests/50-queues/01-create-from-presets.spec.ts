@@ -3,9 +3,24 @@ import { AdminQueuesPage } from '../pages/admin-queues.page'
 import { queuePresets } from '../../src/queues/presets'
 import { gamemodeConfigs } from '../../src/gamemodes/configs'
 
+queues('shows every preset as a tile @multi-queue', async ({ users }) => {
+  const admin = new AdminQueuesPage(await users.getAdmin().page())
+  await admin.goto()
+  for (const preset of queuePresets) {
+    const tile = admin.row(preset.slug)
+    await expect(tile).toContainText(preset.eyebrow)
+    await expect(tile).toContainText(preset.description)
+    await expect(tile).not.toContainText('Custom')
+  }
+  await expect(admin.page.getByRole('link', { name: /Add custom queue/ })).toHaveAttribute(
+    'href',
+    '/admin/queues/new',
+  )
+})
+
 for (const preset of queuePresets) {
   queues(
-    `creates a queue from the ${preset.slug} preset @multi-queue`,
+    `creates a custom queue from the ${preset.slug} preset @multi-queue`,
     async ({ queues, users }) => {
       const { slug } = await queues.create({ template: preset.slug })
       const page = await users.getAdmin().page()
@@ -13,8 +28,10 @@ for (const preset of queuePresets) {
 
       await admin.goto()
       const row = admin.row(slug)
-      await expect(row).toContainText(preset.gamemode)
-      await expect(row).toContainText(preset.launchMode)
+      await expect(row).toContainText('Custom')
+      await expect(row).toContainText(
+        `${preset.gamemode} · ${preset.launchMode === 'auto' ? 'Auto' : 'Captain'}`,
+      )
       await expect(admin.enabledSwitch(slug)).not.toBeChecked()
 
       await page.goto(`/admin/queues/${slug}`)

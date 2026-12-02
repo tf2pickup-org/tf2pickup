@@ -15,9 +15,7 @@ queues('the first enabled queue is served at / @multi-queue', async ({ queues, u
 
   await admin.move(slug, 'down')
   await admin.goto()
-  await expect(admin.page.getByRole('row').nth(1)).toHaveAccessibleName(
-    `Queue ${defaultQueueSlug()}`,
-  )
+  expect(await admin.index(defaultQueueSlug())).toBe(0)
   await page.goto('/')
   await expect(page.getByLabel(/^Queue slot /)).not.toHaveCount(4)
 })
@@ -28,6 +26,6 @@ queues('drags a queue to the top @multi-queue', async ({ queues, users }) => {
 
   await admin.dragAbove(slug, defaultQueueSlug())
   await admin.goto()
-  await expect(admin.page.getByRole('row').nth(1)).toHaveAccessibleName(`Queue ${slug}`)
-  await expect(admin.page.locator('#queue-switcher a').first()).toContainText(slug)
+  expect(await admin.index(slug)).toBe(0)
+  await expect(admin.row(slug)).toContainText('Default')
 })
