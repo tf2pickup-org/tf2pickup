@@ -11,54 +11,46 @@ import { playersToRemove } from './players-to-remove'
 import { queueCommand } from './queue-command'
 
 /**
- * Disables the queue and removes its players; without confirmed, only when it has none.
- * @returns false when it has players and isn't confirmed, so the queue stays enabled
+ * Disables the queue and removes its players, as long as they are no more than the admin confirmed.
+ * @returns false when it has more players than confirmed, so the queue stays enabled
  */
 export async function disable(
   id: QueueId,
   actor: SteamId64,
-  { confirmed = false }: { confirmed?: boolean } = {},
+  { confirmedPlayers = 0 }: { confirmedPlayers?: number } = {},
 ): Promise<boolean> {
-  const queue = await get(id)
-  if (!queue.enabled) {
-    return true
-  }
-
-  if ((await collections.queues.countDocuments({ enabled: true })) <= 1) {
-    throw errors.badRequest('at least one queue must stay enabled')
-  }
-
-  if ((await collections.queueState.findOne({ queue: id }))?.state === QueueState.launching) {
-    throw errors.badRequest('the queue is launching a game')
-  }
-
-  const disabled = await queueCommand(
+  const queue = await queueCommand(
     'disable',
-    async () => {
-      if (!confirmed && (await playersToRemove(queue)) > 0) {
-        return false
+    async emit => {
+      const queue = await get(id)
+      if (!queue.enabled) {
+        return undefined
       }
+      if ((await collections.queues.countDocuments({ enabled: true })) <= 1) {
+        throw errors.badRequest('at least one queue must stay enabled')
+      }
+      if ((await collections.queueState.findOne({ queue: id }))?.state === QueueState.launching) {
+        throw errors.badRequest('the queue is launching a game')
+      }
+      if ((await playersToRemove(queue)) > confirmedPlayers) {
+        return null
+      }
+      await engines[queue.launchMode].teardown(id, emit)
       await collections.queues.updateOne({ _id: id }, { $set: { enabled: false } })
-      return true
+      return queue
     },
     { reevaluate: false },
   )
-  if (!disabled) {
+  if (queue === null) {
     return false
   }
-  try {
-    await engines[queue.launchMode].teardown(id)
-  } catch (error) {
-    // a launch started after the check above
-    await collections.queues.updateOne({ _id: id }, { $set: { enabled: true } })
-    throw error
+  if (queue) {
+    await activityLog.record({
+      type: 'configuration change',
+      key: `queues.${queue.slug}.enabled`,
+      actor,
+    })
+    events.emit('queue:updated', { queue: id })
   }
-
-  await activityLog.record({
-    type: 'configuration change',
-    key: `queues.${queue.slug}.enabled`,
-    actor,
-  })
-  events.emit('queue:updated', { queue: id })
   return true
 }

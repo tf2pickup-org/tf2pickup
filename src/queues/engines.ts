@@ -10,8 +10,8 @@ interface Engine {
   step: (queue: QueueModel, emit: Emit) => Promise<boolean>
   // fresh runtime state for a queue that was just enabled
   reset: (queue: QueueId) => Promise<void>
-  // drops the players and runtime state of a queue that was just disabled
-  teardown: (queue: QueueId) => Promise<void>
+  // drops the players and runtime state of a queue being disabled. Runs inside queueCommand().
+  teardown: (queue: QueueId, emit: Emit) => Promise<void>
 }
 
 // What differs between launch modes for operations addressed by queue. Operations addressed by

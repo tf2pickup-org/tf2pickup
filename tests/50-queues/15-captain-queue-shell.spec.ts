@@ -22,7 +22,7 @@ queues(
   'refuses a captain queue for ultiduo, even from a crafted POST @multi-queue',
   async ({ users }) => {
     const page = await users.getAdmin().page()
-    await page.request.post('/admin/queues', {
+    const response = await page.request.post('/admin/custom-queue', {
       form: {
         template: '',
         slug: 'e2e-captain-duo',
@@ -31,6 +31,8 @@ queues(
         launchMode: 'captain',
       },
     })
+    expect(response.url()).toContain('/admin/custom-queue?')
+    expect(await response.text()).toContain('ultiduo queues cannot use captain mode')
     const admin = new AdminQueuesPage(page)
     await admin.goto()
     await expect(admin.row('e2e-captain-duo')).toHaveCount(0)

@@ -7,7 +7,7 @@ import { teardown } from './teardown'
 import { toWaiting } from './to-waiting'
 
 // The captain queue's state machine: the only writer of its queueState and captainDrafts, its
-// timers and its legal picks cache. All but recover, reset and teardown run inside queueCommand().
+// timers and its legal picks cache. All but recover and reset run inside queueCommand().
 export const captainMachine = {
   advanceDraft,
   recordLast,

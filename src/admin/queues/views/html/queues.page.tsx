@@ -82,13 +82,20 @@ async function QueueList(props: { confirmDisable: string | undefined }) {
   const states = new Map<QueueModel, TileState>(
     await Promise.all(
       all.map(async queue => {
-        const { current, required } = await queues.playerCounts(queue)
+        const { current, required } = queue.enabled
+          ? await queues.playerCounts(queue)
+          : { current: 0, required: 0 }
+        // an auto queue removes exactly the players it counts
+        const removing =
+          !queue.enabled || queue.launchMode === 'auto'
+            ? current
+            : await queues.playersToRemove(queue)
         return [
           queue,
           {
             current,
             required,
-            removing: queue.enabled ? await queues.playersToRemove(queue) : 0,
+            removing,
             confirmDisable: queue.enabled && queue.slug === props.confirmDisable,
             launching: launching.has(queue._id.toString()),
             isDefault: queue === enabled[0],
@@ -221,7 +228,7 @@ function QueueTile(props: { queue: QueueModel } & TileState) {
         : undefined
   const players = props.removing === 1 ? '1 player is' : `${props.removing} players are`
   const disableMessage = `Disable ${queue.name}? ${players} in this queue. Disabling it removes them from the queue; they can join another one.`
-  const confirmed = JSON.stringify({ confirmed: '1' })
+  const confirmed = JSON.stringify({ confirmedPlayers: props.removing })
   const settingsUrl = `/admin/queues/${queue.slug}`
   const launchMode = queue.launchMode === 'auto' ? 'Auto' : 'Captain'
   const noConfigs = queue.maps.length > 0 && queue.maps.every(({ execConfig }) => !execConfig)
@@ -346,9 +353,6 @@ function QueueTile(props: { queue: QueueModel } & TileState) {
           </span>
         )}
         {!queue.enabled && <span>Disabled</span>}
-        <a href={settingsUrl} class="ml-auto text-zinc-200 underline underline-offset-3">
-          Settings →
-        </a>
       </div>
     </article>
   )

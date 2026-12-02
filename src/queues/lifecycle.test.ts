@@ -42,7 +42,9 @@ vi.mock('../events', () => ({ events: { emit: vi.fn() } }))
 vi.mock('./get', () => ({ get: vi.fn() }))
 vi.mock('./list', () => ({ list: vi.fn() }))
 vi.mock('./queue-command', () => ({
-  queueCommand: vi.fn((_operation: string, fn: () => Promise<unknown>) => fn()),
+  queueCommand: vi.fn((_operation: string, fn: (emit: () => void) => Promise<unknown>) =>
+    fn(vi.fn()),
+  ),
 }))
 vi.mock('./players-to-remove', () => ({ playersToRemove: vi.fn() }))
 vi.mock('./engines', () => ({
@@ -187,7 +189,7 @@ describe('disable()', () => {
       { _id: id },
       { $set: { enabled: false } },
     )
-    expect(engines.captain.teardown).toHaveBeenCalledWith(id)
+    expect(engines.captain.teardown).toHaveBeenCalledWith(id, expect.any(Function))
     expect(engines.auto.teardown).not.toHaveBeenCalled()
   })
 
@@ -207,13 +209,24 @@ describe('disable()', () => {
     vi.mocked(collections.queues.countDocuments).mockResolvedValue(2)
     vi.mocked(playersToRemove).mockResolvedValueOnce(1)
 
-    await expect(disable(id, actor, { confirmed: true })).resolves.toBe(true)
+    await expect(disable(id, actor, { confirmedPlayers: 1 })).resolves.toBe(true)
 
     expect(collections.queues.updateOne).toHaveBeenCalledWith(
       { _id: id },
       { $set: { enabled: false } },
     )
-    expect(engines.auto.teardown).toHaveBeenCalledWith(id)
+    expect(engines.auto.teardown).toHaveBeenCalledWith(id, expect.any(Function))
+  })
+
+  it('asks again when more players joined than were confirmed', async () => {
+    withQueue({ enabled: true })
+    vi.mocked(collections.queues.countDocuments).mockResolvedValue(2)
+    vi.mocked(playersToRemove).mockResolvedValueOnce(2)
+
+    await expect(disable(id, actor, { confirmedPlayers: 1 })).resolves.toBe(false)
+
+    expect(collections.queues.updateOne).not.toHaveBeenCalled()
+    expect(engines.auto.teardown).not.toHaveBeenCalled()
   })
 
   it('refuses a queue that is launching a game', async () => {
@@ -226,15 +239,12 @@ describe('disable()', () => {
     expect(collections.queues.updateOne).not.toHaveBeenCalled()
   })
 
-  it('re-enables the queue when the teardown fails', async () => {
+  it('keeps the queue enabled when the teardown fails', async () => {
     withQueue({ enabled: true, launchMode: 'auto' })
     vi.mocked(collections.queues.countDocuments).mockResolvedValue(2)
     vi.mocked(engines.auto.teardown).mockRejectedValueOnce(new Error('invalid queue state'))
     await expect(disable(id, actor)).rejects.toThrow('invalid queue state')
-    expect(collections.queues.updateOne).toHaveBeenLastCalledWith(
-      { _id: id },
-      { $set: { enabled: true } },
-    )
+    expect(collections.queues.updateOne).not.toHaveBeenCalled()
   })
 })
 

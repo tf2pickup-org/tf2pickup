@@ -46,7 +46,12 @@ export async function toggleRole(queue: QueueId, steamId: SteamId64, role: strin
       throw withLogLevel(errors.badRequest('you are locked into the current draft'), 'debug')
     }
 
-    const blocker = joinBlocker(player, target, { ...settings, skillThreshold: null }, undefined)
+    const blocker = joinBlocker(
+      player,
+      target,
+      { ...(await get(queue)), skillThreshold: null },
+      undefined,
+    )
     if (member) {
       const adding = !member.roles.includes(role)
       if (adding && blocker) {

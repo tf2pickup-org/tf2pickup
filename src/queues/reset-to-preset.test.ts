@@ -107,6 +107,32 @@ describe('resetToPreset()', () => {
     )
   })
 
+  it('leaves an unchanged map pool and its play history alone', async () => {
+    vi.mocked(get).mockResolvedValue(
+      queue({ name: 'Restricted', maps: sixesMaps.map(map => ({ ...map, cooldown: 1 })) }),
+    )
+
+    await resetToPreset(id, actor)
+
+    expect(mapPool.set).not.toHaveBeenCalled()
+  })
+
+  it('keeps the play history of the maps the preset still has', async () => {
+    const [first, ...rest] = sixesMaps
+    vi.mocked(get).mockResolvedValue(
+      queue({
+        maps: [
+          { ...first!, cooldown: 1 },
+          { name: 'cp_badlands', cooldown: 2 },
+        ],
+      }),
+    )
+
+    await resetToPreset(id, actor)
+
+    expect(mapPool.set).toHaveBeenCalledWith(id, [{ ...first!, cooldown: 1 }, ...rest])
+  })
+
   it('refuses a custom queue', async () => {
     vi.mocked(get).mockResolvedValue(queue({ slug: 'late-night' }))
 

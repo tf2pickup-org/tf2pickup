@@ -10,9 +10,11 @@ queues('rejects a duplicate slug @multi-queue', async ({ users }) => {
 
 queues('rejects an invalid slug sent past the form @multi-queue', async ({ users }) => {
   const page = await users.getAdmin().page()
-  await page.request.post('/admin/queues', {
+  const response = await page.request.post('/admin/custom-queue', {
     form: { template: '', slug: 'Not A Slug', name: 'x', gamemode: '6v6' },
   })
+  expect(response.url()).toContain('/admin/custom-queue?')
+  expect(await response.text()).toContain('Invalid string: must match pattern')
   const admin = new AdminQueuesPage(page)
   await admin.goto()
   await expect(admin.row('Not A Slug')).toHaveCount(0)
@@ -20,9 +22,11 @@ queues('rejects an invalid slug sent past the form @multi-queue', async ({ users
 
 queues('rejects an empty name @multi-queue', async ({ users }) => {
   const page = await users.getAdmin().page()
-  await page.request.post('/admin/queues', {
+  const response = await page.request.post('/admin/custom-queue', {
     form: { template: '', slug: 'e2e-empty-name', name: '  ', gamemode: '6v6' },
   })
+  expect(response.url()).toContain('/admin/custom-queue?')
+  expect(await response.text()).toContain('Too small: expected string')
   const admin = new AdminQueuesPage(page)
   await admin.goto()
   await expect(admin.row('e2e-empty-name')).toHaveCount(0)

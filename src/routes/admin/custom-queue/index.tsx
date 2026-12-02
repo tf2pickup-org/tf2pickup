@@ -16,7 +16,6 @@ const addQueueFields = {
   template: z
     .string()
     .regex(/^(?:|(?:preset|queue):[a-z0-9]+(?:-[a-z0-9]+)*)$/, 'invalid template'),
-  shownTemplate: z.string().optional(),
   name: z.string(),
   slug: z.string(),
   requireVerification: z.coerce.boolean().default(false),
@@ -36,9 +35,9 @@ export default routes(async app => {
         schema: {
           querystring: z.object({
             ...addQueueFields,
-            gamemode: addQueueFields.gamemode.optional().catch(undefined),
-            launchMode: addQueueFields.launchMode.catch('auto'),
+            gamemode: addQueueFields.gamemode.optional(),
             template: addQueueFields.template.optional(),
+            shownTemplate: z.string().optional(),
             name: z.string().optional(),
             slug: z.string().optional(),
           }),
@@ -91,8 +90,7 @@ export default routes(async app => {
             actor,
           )
           request.flash('success', `Queue ${queue.slug} added`)
-          // an empty queue needs maps before anything else
-          const settingsUrl = `/admin/queues/${queue.slug}${queue.maps.length ? '' : '/maps'}`
+          const settingsUrl = `/admin/queues/${queue.slug}`
           if (body.enable) {
             try {
               await queues.enable(queue._id, actor)

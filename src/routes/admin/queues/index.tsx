@@ -208,14 +208,16 @@ export default routes(async app => {
         config,
         schema: {
           params: slugParams,
-          body: z.object({ confirmed: z.literal('1').optional() }).optional(),
+          body: z
+            .object({ confirmedPlayers: z.coerce.number().int().min(0).optional() })
+            .optional(),
         },
       },
       async (request, reply) => {
         const queue = await queues.bySlug(request.params.slug)
         try {
           const disabled = await queues.disable(queue._id, request.user!.player.steamId, {
-            confirmed: request.body?.confirmed === '1',
+            confirmedPlayers: request.body?.confirmedPlayers ?? 0,
           })
           if (!disabled) {
             await reply.redirect(
