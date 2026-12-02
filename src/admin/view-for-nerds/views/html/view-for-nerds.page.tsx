@@ -21,7 +21,7 @@ export async function ViewForNerdsPage() {
   )
   const queueEntries = (await queues.list()).flatMap(queue =>
     (Object.keys(queueConfigurationSchema.shape) as (keyof QueueConfiguration)[]).map(field => {
-      const defaultValue = queueSettingDefault(field)
+      const defaultValue = queueSettingDefault(queue, field)
       return {
         _key: `queues.${queue.slug}.${field}`,
         value: queue[field],

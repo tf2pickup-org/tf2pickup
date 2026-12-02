@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { adminError } from '../../../admin/admin-error'
 import { AddQueuePage } from '../../../admin/queues/views/html/add-queue.page'
+import { gamemodeConfigs } from '../../../gamemodes/configs'
 import { PlayerRole } from '../../../database/models/player.model'
 import { queues } from '../../../queues'
 import { defaultMapPool } from '../../../queues/default-map-pool'
@@ -67,7 +68,10 @@ export default routes(async app => {
               slug: body.slug,
               name: body.name,
               requireVerification: body.requireVerification,
-              skillThreshold: body.skillThresholdEnabled ? (body.skillThreshold ?? 0) : null,
+              skillThreshold:
+                body.skillThresholdEnabled && gamemodeConfigs[body.gamemode].autoBalance
+                  ? (body.skillThreshold ?? 0)
+                  : null,
             },
             defaultMapPool(body.gamemode),
             actor,

@@ -57,6 +57,9 @@ describe('teardown()', () => {
     await teardown(queue, emit)
 
     expect(kickFromQueue).toHaveBeenCalledWith(queue, [steamId], emit)
+    expect(vi.mocked(kickFromQueue).mock.invocationCallOrder.at(-1)).toBeLessThan(
+      vi.mocked(collections.queueSlots.deleteMany).mock.invocationCallOrder.at(-1)!,
+    )
   })
 
   it('leaves the queue in place when the kick fails', async () => {

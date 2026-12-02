@@ -259,9 +259,6 @@ function QueueTile(props: { queue: QueueModel } & TileState) {
             hx-post={`/admin/queues/${queue.slug}/${queue.enabled ? 'disable' : 'enable'}`}
             hx-trigger="change"
             {...swapList}
-            {...(queue.enabled && props.removing > 0
-              ? { 'data-confirm-change': disableMessage, 'hx-vals': confirmed }
-              : {})}
             data-umami-event="toggle-queue"
           />
         </span>

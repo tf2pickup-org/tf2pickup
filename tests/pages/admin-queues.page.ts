@@ -53,23 +53,30 @@ export class AdminQueuesPage {
   }
 
   async disable(slug: string) {
-    await this.toggle(slug, 'disable')
+    if (await this.toggle(slug, 'disable')) {
+      await Promise.all([
+        this.page.waitForResponse(`**/admin/queues/${slug}/disable`),
+        this.page
+          .getByRole('alertdialog', { name: `Confirm disabling queue ${slug}` })
+          .getByRole('button', { name: 'Disable', exact: true })
+          .click(),
+      ])
+    }
   }
 
+  // tells whether the server asked to confirm removing the queue's players
   private async toggle(slug: string, action: 'enable' | 'disable') {
     await this.goto()
-    // disabling a queue with players in it asks first
-    const accept = (dialog: { accept: () => Promise<void> }) => dialog.accept()
-    this.page.on('dialog', accept)
-    try {
-      await Promise.all([
-        this.page.waitForResponse(`**/admin/queues/${slug}/${action}`),
-        // the slider covers the checkbox, as it does for a player
-        this.enabledSwitch(slug).locator('..').click(),
-      ])
-    } finally {
-      this.page.off('dialog', accept)
-    }
+    const [response] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          response.request().redirectedFrom()?.url().endsWith(`/admin/queues/${slug}/${action}`) ??
+          false,
+      ),
+      // the slider covers the checkbox, as it does for a player
+      this.enabledSwitch(slug).locator('..').click(),
+    ])
+    return new URL(response.url()).searchParams.has('confirmDisable')
   }
 
   deleteButton(slug: string) {

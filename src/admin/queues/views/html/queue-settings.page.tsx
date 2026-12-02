@@ -125,6 +125,7 @@ async function GeneralTab(props: { queue: QueueModel }) {
         <SettingRow
           label="Name"
           for="name"
+          queueSetting={{ queue, field: 'name' }}
           description="Shown in the queue switcher and the page title."
         >
           <input type="text" id="name" name="name" value={queue.name} required />
@@ -276,7 +277,7 @@ function TimersTab(props: { queue: QueueModel }) {
   const { queue } = props
   const units = ['seconds', 'minutes'] as const
   const defaultLabel = (field: 'readyUpTimeout' | 'readyStateTimeout' | 'pickTimeout') =>
-    durationUnit.label(queueSettingDefault(field) as number)
+    durationUnit.label(queueSettingDefault(queue, field) as number)
 
   return (
     <form

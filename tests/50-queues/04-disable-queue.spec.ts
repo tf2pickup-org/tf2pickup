@@ -11,7 +11,6 @@ queues('disabling a queue kicks its players @multi-queue', async ({ queues, user
   await player.slot('soldier-1').join()
   await admin.goto()
   await expect(admin.row(slug)).toContainText('1/4 in queue')
-  await expect(admin.enabledSwitch(slug)).toHaveAttribute('data-confirm-change', /1 player is/)
 
   await admin.disable(slug)
   await admin.expectFlash(`Queue ${slug} disabled`)
@@ -22,31 +21,27 @@ queues('disabling a queue kicks its players @multi-queue', async ({ queues, user
   await expect(player.page.getByRole('button', { name: 'Leave queue' })).toHaveCount(0)
 })
 
-queues(
-  'asks before removing players who joined after the page was rendered @multi-queue',
-  async ({ queues, users }) => {
-    const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
-    const admin = new AdminQueuesPage(await users.getAdmin().page())
-    await admin.moveToTop(slug)
-    await admin.goto()
-    await expect(admin.enabledSwitch(slug)).not.toHaveAttribute('data-confirm-change')
+queues('asks before removing the players in the queue @multi-queue', async ({ queues, users }) => {
+  const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
+  const admin = new AdminQueuesPage(await users.getAdmin().page())
+  await admin.moveToTop(slug)
+  await admin.goto()
 
-    const player = await users.byName('BellBoy').queuePage()
-    await player.goto()
-    await player.slot('soldier-1').join()
+  const player = await users.byName('BellBoy').queuePage()
+  await player.goto()
+  await player.slot('soldier-1').join()
 
-    await admin.enabledSwitch(slug).locator('..').click()
-    const prompt = admin.page.getByRole('alertdialog', { name: `Confirm disabling queue ${slug}` })
-    await expect(prompt).toContainText('1 player is in this queue')
-    await expect(admin.enabledSwitch(slug)).toBeChecked()
-    await player.goto()
-    await expect(player.page.getByRole('button', { name: 'Leave queue' })).toBeVisible()
+  await admin.enabledSwitch(slug).locator('..').click()
+  const prompt = admin.page.getByRole('alertdialog', { name: `Confirm disabling queue ${slug}` })
+  await expect(prompt).toContainText('1 player is in this queue')
+  await expect(admin.enabledSwitch(slug)).toBeChecked()
+  await player.goto()
+  await expect(player.page.getByRole('button', { name: 'Leave queue' })).toBeVisible()
 
-    await prompt.getByRole('button', { name: 'Disable', exact: true }).click()
-    await admin.expectFlash(`Queue ${slug} disabled`)
-    await expect(admin.row(slug)).toContainText('Disabled')
+  await prompt.getByRole('button', { name: 'Disable', exact: true }).click()
+  await admin.expectFlash(`Queue ${slug} disabled`)
+  await expect(admin.row(slug)).toContainText('Disabled')
 
-    await player.goto()
-    await expect(player.page.getByRole('button', { name: 'Leave queue' })).toHaveCount(0)
-  },
-)
+  await player.goto()
+  await expect(player.page.getByRole('button', { name: 'Leave queue' })).toHaveCount(0)
+})

@@ -132,7 +132,7 @@ export default routes(async app => {
       },
       async (request, reply) => {
         const { queue, field } = await parseQueueSettingKey(request.query.key)
-        const defaultValue = queueSettingDefault(field)
+        const defaultValue = queueSettingDefault(queue, field)
         if (defaultValue === undefined) {
           throw errors.badRequest(`${field} has no default`)
         }
@@ -148,7 +148,7 @@ export default routes(async app => {
 
 function QueueEntryEdit(key: string, queue: QueueModel, field: keyof QueueConfiguration) {
   const value = queue[field]
-  const defaultValue = queueSettingDefault(field)
+  const defaultValue = queueSettingDefault(queue, field)
   return ConfigurationEntryEdit({
     _key: key,
     value,

@@ -204,6 +204,12 @@ export function AddQueuePage(values: AddQueueValues) {
               </div>
             </SettingRow>
           )}
+          {!showsThreshold && form.skillThreshold !== null && (
+            <>
+              <input type="hidden" name="skillThresholdEnabled" value="enabled" />
+              <input type="hidden" name="skillThreshold" value={form.skillThreshold.toString()} />
+            </>
+          )}
         </SettingCard>
 
         <div class="admin-queue-add-actions">
