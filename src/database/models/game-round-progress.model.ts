@@ -2,12 +2,13 @@ import type { Tf2Team } from '../../shared/types/tf2-team'
 import type { GameNumber } from './game.model'
 
 /**
- * The in-progress assembly of a single round, persisted so that a partially
- * observed round — and the pending side-swap on stopwatch maps — survives an
- * app restart. TF2 reports a round's outcome across several log lines
- * (Round_Win, Round_Length, the per-team score) that may arrive at any time, so
- * we accumulate them here and commit a `roundEnded` game event once complete.
- * The document is cleared between rounds and removed when the match ends.
+ * The match tracker's state for one game (see trackMatch). TF2 reports a
+ * round's outcome across several log lines (Round_Win, Round_Length, the
+ * per-team score), so the round is assembled here and committed as a
+ * `roundEnded` game event once complete. Persisted so that a partially
+ * observed round, a pending side swap and the Round_Start history used to
+ * detect a tournament restart all survive an app restart. Removed when the
+ * game ends.
  */
 export interface GameRoundProgressModel {
   gameNumber: GameNumber
@@ -23,4 +24,9 @@ export interface GameRoundProgressModel {
   // the teams will switch sides when the next round starts (stopwatch maps);
   // deferred to the next round start so the final round produces no trailing swap
   swapPending?: boolean
+
+  // the last Round_Start line, cleared when a round ends, and whether any
+  // Round_Start was logged before it this match
+  lastRoundStart?: { at: Date; precededByRoundStart: boolean }
+  seenRoundStart?: boolean
 }

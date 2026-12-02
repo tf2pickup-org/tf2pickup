@@ -1,8 +1,6 @@
 import fp from 'fastify-plugin'
 import { events } from '../../events'
 import { minutesToMilliseconds, secondsToMilliseconds } from 'date-fns'
-import { configuration } from '../../configuration'
-import { LogsTfUploadMethod } from '../../shared/types/logs-tf-upload-method'
 import { logger } from '../../logger'
 import { collections } from '../../database/collections'
 import { uploadLogs } from '../upload-logs'
@@ -15,6 +13,8 @@ import { games } from '../../games'
 import { errors } from '../../errors'
 import { gameLogSink } from '../../games/game-log-sink'
 import { reconcileScoreWithLogsTf } from '../reconcile-score-with-logs-tf'
+import { matchTrackerMutex } from '../../games/match-tracker-mutex'
+import { safe } from '../../utils/safe'
 
 export default fp(
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -24,20 +24,21 @@ export default fp(
       return
     }
 
-    events.on('match:ended', async ({ gameNumber }) => {
-      if ((await configuration.get('games.logs_tf_upload_method')) !== LogsTfUploadMethod.backend) {
-        logger.debug(`logs.tf upload method is not backend, skipping`)
-        return
-      }
+    events.on(
+      'game:updated',
+      safe(async ({ before, after }) => {
+        if (!after.logsUrl || after.logsUrl === before.logsUrl) {
+          return
+        }
 
-      await tasks.schedule('logsTf:uploadLogs', secondsToMilliseconds(5), { gameNumber })
-    })
-
-    events.on('match/logs:uploaded', async ({ gameNumber, logsUrl }) => {
-      const logId = extractLogId(logsUrl)
-      if (!logId) return
-      await tasks.schedule('logsTf:fetchLog', secondsToMilliseconds(30), { gameNumber, logId })
-    })
+        const logId = extractLogId(after.logsUrl)
+        if (!logId) return
+        await tasks.schedule('logsTf:fetchLog', secondsToMilliseconds(30), {
+          gameNumber: after.number,
+          logId,
+        })
+      }),
+    )
   },
   {
     name: 'logs.tf integration',
@@ -60,6 +61,10 @@ tasks.register('logsTf:fetchLog', async ({ gameNumber, logId }) => {
 })
 
 tasks.register('logsTf:uploadLogs', async ({ gameNumber }) => {
+  if (!environment.LOGS_TF_API_KEY) {
+    return
+  }
+
   const { logFile, map } = await getGameLogs(gameNumber)
 
   logger.info({ gameNumber }, 'uploading logs to logs.tf')
@@ -69,9 +74,8 @@ tasks.register('logsTf:uploadLogs', async ({ gameNumber }) => {
     logFile: logFile,
   })
   logger.info({ gameNumber, url }, 'logs uploaded to logs.tf')
-  // Converge on the same path the gameserver (TFTrue) upload takes: this stores
-  // the url and schedules the parsed-log fetch, which reconciles the score.
-  events.emit('match/logs:uploaded', { gameNumber, logsUrl: url })
+  // storing the url schedules the parsed-log fetch, which reconciles the score
+  await games.update(gameNumber, { $set: { logsUrl: url } })
 })
 
 async function getGameLogs(gameNumber: GameNumber): Promise<{ logFile: string; map: string }> {
@@ -81,6 +85,7 @@ async function getGameLogs(gameNumber: GameNumber): Promise<{ logFile: string; m
   }
 
   // Wait for all pending log messages to be saved before fetching
+  await matchTrackerMutex(game.logSecret, () => Promise.resolve())
   await gameLogSink.waitForCompletion(game.logSecret)
 
   const gameLogs = await collections.gameLogs.findOne({
