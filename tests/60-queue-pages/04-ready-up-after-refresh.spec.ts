@@ -6,7 +6,7 @@ import { queues } from '../fixtures/queues'
 
 const test = mergeTests(launchGame, queues).extend({
   queue: async ({ queues }, use) => {
-    const { slug } = await queues.create({ template: 'auto-ultiduo', enable: true })
+    const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
     await use({ slug, gamemode: 'ultiduo' })
   },
 })

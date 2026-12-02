@@ -32,7 +32,7 @@ test('map bans launch the drafted teams, show crowns, and rate captain ladders o
   try {
     await gameServer.sendHeartbeat()
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })

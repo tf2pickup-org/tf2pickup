@@ -1,29 +1,22 @@
-import { mapPoolSchema } from '../../../../database/models/map-pool-entry.model'
-import type { QueueModel } from '../../../../database/models/queue.model'
 import { gamemodeConfigs } from '../../../../gamemodes/configs'
 import { Switch } from '../../../../html/components/switch'
-import { queues } from '../../../../queues'
-import { queuePresets } from '../../../../queues/presets'
+import { defaultMapPool } from '../../../../queues/default-map-pool'
 import { Gamemode } from '../../../../shared/types/gamemode'
 import { Admin } from '../../../views/html/admin'
-import { queueTemplate } from '../../queue-template'
 import { SettingCard } from '../../../views/html/setting-card'
 import { SettingRow } from '../../../views/html/setting-row'
 
 export interface AddQueueValues {
   gamemode?: Gamemode | undefined
   launchMode?: 'auto' | 'captain' | undefined
-  template?: string | undefined
-  // the template the form was rendered with
-  shownTemplate?: string | undefined
   name?: string | undefined
   slug?: string | undefined
   requireVerification?: boolean | undefined
   skillThreshold?: number | null | undefined
 }
 
-// Picking another format or template renders the form again, keeping what was typed in. Until
-// then, the form can't be submitted with the previous template's controls.
+// Picking another format renders the form again, keeping what was typed in. Until then, the form
+// can't be submitted with the previous format's controls.
 const refresh = {
   'hx-get': '/admin/custom-queue',
   'hx-include': '#add-queue-form',
@@ -34,34 +27,17 @@ const refresh = {
   'hx-trigger': 'change',
 }
 
-// Who can join comes from the template on the first visit and whenever the template changes.
-export async function AddQueuePage(values: AddQueueValues) {
+export function AddQueuePage(values: AddQueueValues) {
   const gamemode = values.gamemode ?? Gamemode.sixes
   const launchMode =
     values.launchMode === 'captain' && gamemodeConfigs[gamemode].captainRoles ? 'captain' : 'auto'
-  const options = templateOptions(gamemode, launchMode, await queues.list())
-  const template =
-    options.find(({ value }) => value === values.template)?.value ?? options[0]!.value
-  const { settings, maps } = await queueTemplate(template)
-  const prefill =
-    values.shownTemplate === undefined
-      ? values.name === undefined
-      : values.shownTemplate !== template
   const form = {
     gamemode,
     launchMode,
-    template,
     name: values.name ?? '',
     slug: values.slug ?? '',
-    ...(prefill
-      ? {
-          requireVerification: settings.requireVerification ?? false,
-          skillThreshold: settings.skillThreshold ?? null,
-        }
-      : {
-          requireVerification: values.requireVerification ?? false,
-          skillThreshold: values.skillThreshold ?? null,
-        }),
+    requireVerification: values.requireVerification ?? false,
+    skillThreshold: values.skillThreshold ?? null,
   }
   const showsThreshold = launchMode === 'auto' && gamemodeConfigs[gamemode].autoBalance
 
@@ -87,7 +63,6 @@ export async function AddQueuePage(values: AddQueueValues) {
         action="/admin/custom-queue"
         class="flex flex-col gap-4"
       >
-        <input type="hidden" name="shownTemplate" value={form.template} />
         <SettingCard title="Format">
           <SettingRow
             label="Gamemode"
@@ -138,17 +113,19 @@ export async function AddQueuePage(values: AddQueueValues) {
           </SettingRow>
 
           <SettingRow
-            label="Start from"
-            for="template"
-            description="Copies the map pool (with exec configs) and settings. A queue needs at least 3 maps to be enabled."
+            label="Base map pool"
+            description="The default maps of this gamemode, with their server configs. Change them on the queue's Maps tab once it's created."
           >
-            <select id="template" name="template" {...refresh}>
-              {options.map(({ value, label }) => (
-                <option value={value} selected={value === form.template} safe>
-                  {label}
-                </option>
+            <ul class="admin-queue-map-pool" aria-label="Base map pool">
+              {defaultMapPool(form.gamemode).map(({ name, execConfig }) => (
+                <li>
+                  <span safe>{name}</span>
+                  <span class="text-zinc-400" safe>
+                    {execConfig ?? 'no config'}
+                  </span>
+                </li>
               ))}
-            </select>
+            </ul>
           </SettingRow>
         </SettingCard>
 
@@ -236,45 +213,19 @@ export async function AddQueuePage(values: AddQueueValues) {
           <button type="submit" class="button" data-size="dense">
             Create queue
           </button>
-          {mapPoolSchema.safeParse(maps).success && (
-            <button
-              type="submit"
-              name="enable"
-              value="1"
-              class="button"
-              data-variant="accent"
-              data-size="dense"
-              data-umami-event="create-and-enable-queue"
-            >
-              Create and enable
-            </button>
-          )}
+          <button
+            type="submit"
+            name="enable"
+            value="1"
+            class="button"
+            data-variant="accent"
+            data-size="dense"
+            data-umami-event="create-and-enable-queue"
+          >
+            Create and enable
+          </button>
         </div>
       </form>
     </Admin>
   )
-}
-
-// The presets of this format, any queue of this gamemode, or nothing.
-function templateOptions(
-  gamemode: Gamemode,
-  launchMode: QueueModel['launchMode'],
-  all: QueueModel[],
-): { value: string; label: string }[] {
-  const maps = (count: number) => `${count} ${count === 1 ? 'map' : 'maps'}`
-  return [
-    ...queuePresets
-      .filter(preset => preset.gamemode === gamemode && preset.launchMode === launchMode)
-      .map(preset => ({
-        value: `preset:${preset.slug}`,
-        label: `${preset.eyebrow} preset: ${maps(preset.maps.length)}`,
-      })),
-    ...all
-      .filter(queue => queue.gamemode === gamemode)
-      .map(queue => ({
-        value: `queue:${queue.slug}`,
-        label: `Queue ${queue.name} (${queue.slug}): ${maps(queue.maps.length)}`,
-      })),
-    { value: '', label: 'Empty' },
-  ]
 }

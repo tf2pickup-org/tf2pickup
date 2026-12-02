@@ -1,7 +1,9 @@
 import { expect, queues } from '../fixtures/queues'
 import { AdminQueuesPage } from '../pages/admin-queues.page'
 import { queuePresets } from '../../src/queues/presets'
+import { defaultMapPool } from '../../src/queues/default-map-pool'
 import { gamemodeConfigs } from '../../src/gamemodes/configs'
+import { Gamemode } from '../../src/shared/types/gamemode'
 
 // the approved catalog: one row per heading, tiles in this order
 const presetRows: [string, string[]][] = [
@@ -32,40 +34,35 @@ queues('shows every preset as a tile @multi-queue', async ({ users }) => {
   )
 })
 
-for (const preset of queuePresets) {
+for (const gamemode of Object.values(Gamemode)) {
   queues(
-    `creates a custom queue from the ${preset.slug} preset @multi-queue`,
+    `a custom ${gamemode} queue starts with the default ${gamemode} map pool @multi-queue`,
     async ({ queues, users }) => {
-      const { slug } = await queues.create({ template: preset.slug })
       const page = await users.getAdmin().page()
-      const admin = new AdminQueuesPage(page)
+      await page.goto(`/admin/custom-queue?gamemode=${gamemode}`)
+      await expect(
+        page.getByRole('list', { name: 'Base map pool' }).getByRole('listitem'),
+      ).toHaveCount(defaultMapPool(gamemode).length)
 
+      const { slug } = await queues.create({ gamemode })
+      const admin = new AdminQueuesPage(page)
       await admin.goto()
       const row = admin.row(slug)
       await expect(row).toContainText('Custom')
-      await expect(row).toContainText(
-        `${preset.gamemode} · ${preset.launchMode === 'auto' ? 'Auto' : 'Captain'}`,
-      )
+      await expect(row).toContainText(`${gamemode} · Auto`)
       await expect(admin.enabledSwitch(slug)).not.toBeChecked()
 
       await page.goto(`/admin/queues/${slug}`)
-      const threshold = page.getByLabel('Player skill threshold', { exact: true })
-      if (preset.launchMode === 'captain' || !gamemodeConfigs[preset.gamemode].autoBalance) {
-        await expect(threshold).toHaveCount(0)
-      } else {
-        await expect(threshold).toBeChecked({ checked: preset.skillThreshold !== undefined })
+      await expect(page.getByLabel('Require player verification')).not.toBeChecked()
+      if (gamemodeConfigs[gamemode].autoBalance) {
+        await expect(page.getByLabel('Player skill threshold', { exact: true })).not.toBeChecked()
       }
-      if (preset.skillThreshold !== undefined) {
-        await expect(page.getByLabel('Player skill threshold value', { exact: true })).toHaveValue(
-          String(preset.skillThreshold),
-        )
-      }
-      await expect(page.getByLabel('Require player verification')).toBeChecked({
-        checked: preset.requireVerification ?? false,
-      })
 
       expect(await (await users.getAdmin().adminPage()).mapPool(slug)).toEqual(
-        preset.maps.map(({ name, execConfig }) => ({ name, execConfig: execConfig ?? '' })),
+        defaultMapPool(gamemode).map(({ name, execConfig }) => ({
+          name,
+          execConfig: execConfig ?? '',
+        })),
       )
     },
   )

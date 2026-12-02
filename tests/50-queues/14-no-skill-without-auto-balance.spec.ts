@@ -4,7 +4,7 @@ import { expect, queues } from '../fixtures/queues'
 const test = queues.extend<{ ultiduo: string }>({
   ultiduo: [
     async ({ queues }, use) => {
-      const { slug } = await queues.create({ template: 'auto-ultiduo', enable: true })
+      const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
       await use(slug)
     },
     { auto: true },

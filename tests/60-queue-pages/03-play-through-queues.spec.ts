@@ -8,7 +8,7 @@ import { defaultQueueSlug, queueSlots } from '../queue-slots'
 for (const gamemode of ['ultiduo', 'bball']) {
   const test = mergeTests(launchGame, queues).extend({
     queue: async ({ queues }, use) => {
-      const { slug } = await queues.create({ template: `auto-${gamemode}`, enable: true })
+      const { slug } = await queues.create({ gamemode, enable: true })
       await use({ slug, gamemode })
     },
   })

@@ -14,7 +14,7 @@ const sixesRoles = [
 const test = queues.extend<{ captain: string }>({
   captain: async ({ queues }, use) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })

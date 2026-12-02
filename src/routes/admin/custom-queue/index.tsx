@@ -1,21 +1,15 @@
 import { z } from 'zod'
 import { adminError } from '../../../admin/admin-error'
-import { queueTemplate } from '../../../admin/queues/queue-template'
 import { AddQueuePage } from '../../../admin/queues/views/html/add-queue.page'
-import { mapPoolSchema } from '../../../database/models/map-pool-entry.model'
 import { PlayerRole } from '../../../database/models/player.model'
-import { errors } from '../../../errors'
 import { queues } from '../../../queues'
+import { defaultMapPool } from '../../../queues/default-map-pool'
 import { Gamemode } from '../../../shared/types/gamemode'
 import { routes } from '../../../utils/routes'
 
 const addQueueFields = {
   gamemode: z.enum(Gamemode),
   launchMode: z.enum(['auto', 'captain']).default('auto'),
-  // empty, "preset:<slug>" or "queue:<slug>"
-  template: z
-    .string()
-    .regex(/^(?:|(?:preset|queue):[a-z0-9]+(?:-[a-z0-9]+)*)$/, 'invalid template'),
   name: z.string(),
   slug: z.string(),
   requireVerification: z.coerce.boolean().default(false),
@@ -36,8 +30,6 @@ export default routes(async app => {
           querystring: z.object({
             ...addQueueFields,
             gamemode: addQueueFields.gamemode.optional(),
-            template: addQueueFields.template.optional(),
-            shownTemplate: z.string().optional(),
             name: z.string().optional(),
             slug: z.string().optional(),
           }),
@@ -60,7 +52,6 @@ export default routes(async app => {
         schema: {
           body: z.object({
             ...addQueueFields,
-            template: addQueueFields.template.default(''),
             enable: z.literal('1').optional(),
           }),
         },
@@ -69,16 +60,8 @@ export default routes(async app => {
         const { body } = request
         const actor = request.user!.player.steamId
         try {
-          const template = await queueTemplate(body.template)
-          if (template.gamemode && template.gamemode !== body.gamemode) {
-            throw errors.badRequest(`the template is not a ${body.gamemode} queue`)
-          }
-          if (body.enable && !mapPoolSchema.safeParse(template.maps).success) {
-            throw errors.badRequest('a queue needs at least 3 maps in its map pool to be enabled')
-          }
           const queue = await queues.create(
             {
-              ...template.settings,
               gamemode: body.gamemode,
               launchMode: body.launchMode,
               slug: body.slug,
@@ -86,7 +69,7 @@ export default routes(async app => {
               requireVerification: body.requireVerification,
               skillThreshold: body.skillThresholdEnabled ? (body.skillThreshold ?? 0) : null,
             },
-            template.maps,
+            defaultMapPool(body.gamemode),
             actor,
           )
           request.flash('success', `Queue ${queue.slug} added`)
@@ -105,7 +88,6 @@ export default routes(async app => {
           const values = new URLSearchParams({
             gamemode: body.gamemode,
             launchMode: body.launchMode,
-            template: body.template,
             name: body.name,
             slug: body.slug,
           })

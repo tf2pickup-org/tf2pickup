@@ -4,14 +4,14 @@ import { defaultQueueSlug } from '../queue-slots'
 
 queues('rejects a duplicate slug @multi-queue', async ({ users }) => {
   const admin = new AdminQueuesPage(await users.getAdmin().page())
-  await admin.create({ slug: defaultQueueSlug(), name: 'duplicate', template: 'auto-9v9' })
+  await admin.create({ slug: defaultQueueSlug(), name: 'duplicate', gamemode: '9v9' })
   await admin.expectFlash(`queue ${defaultQueueSlug()} already exists`)
 })
 
 queues('rejects an invalid slug sent past the form @multi-queue', async ({ users }) => {
   const page = await users.getAdmin().page()
   const response = await page.request.post('/admin/custom-queue', {
-    form: { template: '', slug: 'Not A Slug', name: 'x', gamemode: '6v6' },
+    form: { slug: 'Not A Slug', name: 'x', gamemode: '6v6' },
   })
   expect(response.url()).toContain('/admin/custom-queue?')
   expect(await response.text()).toContain('Invalid string: must match pattern')
@@ -23,7 +23,7 @@ queues('rejects an invalid slug sent past the form @multi-queue', async ({ users
 queues('rejects an empty name @multi-queue', async ({ users }) => {
   const page = await users.getAdmin().page()
   const response = await page.request.post('/admin/custom-queue', {
-    form: { template: '', slug: 'e2e-empty-name', name: '  ', gamemode: '6v6' },
+    form: { slug: 'e2e-empty-name', name: '  ', gamemode: '6v6' },
   })
   expect(response.url()).toContain('/admin/custom-queue?')
   expect(await response.text()).toContain('Too small: expected string')
@@ -35,7 +35,7 @@ queues('rejects an empty name @multi-queue', async ({ users }) => {
 queues(
   'does not change the slug or gamemode of an existing queue @multi-queue',
   async ({ queues, users }) => {
-    const { slug } = await queues.create({ template: 'auto-ultiduo' })
+    const { slug } = await queues.create({ gamemode: 'ultiduo' })
     const page = await users.getAdmin().page()
     await page.request.post(`/admin/queues/${slug}`, {
       form: {

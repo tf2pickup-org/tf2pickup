@@ -2,7 +2,7 @@ import { expect, queues } from '../fixtures/queues'
 import { AdminQueuesPage } from '../pages/admin-queues.page'
 
 queues('disabling a queue kicks its players @multi-queue', async ({ queues, users }) => {
-  const { slug } = await queues.create({ template: 'auto-ultiduo', enable: true })
+  const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
   const admin = new AdminQueuesPage(await users.getAdmin().page())
   await admin.moveToTop(slug)
 
@@ -25,7 +25,7 @@ queues('disabling a queue kicks its players @multi-queue', async ({ queues, user
 queues(
   'asks before removing players who joined after the page was rendered @multi-queue',
   async ({ queues, users }) => {
-    const { slug } = await queues.create({ template: 'auto-ultiduo', enable: true })
+    const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
     const admin = new AdminQueuesPage(await users.getAdmin().page())
     await admin.moveToTop(slug)
     await admin.goto()

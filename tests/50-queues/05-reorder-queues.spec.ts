@@ -3,7 +3,7 @@ import { AdminQueuesPage } from '../pages/admin-queues.page'
 import { defaultQueueSlug } from '../queue-slots'
 
 queues('the first enabled queue is served at / @multi-queue', async ({ queues, users, page }) => {
-  const { slug } = await queues.create({ template: 'auto-ultiduo', enable: true })
+  const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
   const admin = new AdminQueuesPage(await users.getAdmin().page())
 
   await admin.moveToTop(slug)
@@ -21,7 +21,7 @@ queues('the first enabled queue is served at / @multi-queue', async ({ queues, u
 })
 
 queues('drags a queue to the top @multi-queue', async ({ queues, users }) => {
-  const { slug } = await queues.create({ template: 'auto-ultiduo', enable: true })
+  const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
   const admin = new AdminQueuesPage(await users.getAdmin().page())
 
   await admin.dragAbove(slug, defaultQueueSlug())

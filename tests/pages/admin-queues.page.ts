@@ -1,5 +1,4 @@
 import { expect, type Page } from '@playwright/test'
-import { queuePresets } from '../../src/queues/presets'
 
 export class AdminQueuesPage {
   constructor(public readonly page: Page) {}
@@ -15,30 +14,13 @@ export class AdminQueuesPage {
   async create(props: {
     slug: string
     name: string
-    template?: string | undefined
     gamemode?: string | undefined
     launchMode?: 'auto' | 'captain' | undefined
     enable?: boolean | undefined
   }) {
-    const preset = queuePresets.find(({ slug }) => slug === props.template)
-    const gamemode = preset?.gamemode ?? props.gamemode ?? '6v6'
-    const launchMode = props.launchMode ?? preset?.launchMode ?? 'auto'
-    // a preset of another launch mode isn't offered; its counterpart has the same maps
-    const template =
-      preset?.launchMode === launchMode
-        ? preset
-        : queuePresets.find(p => p.gamemode === preset?.gamemode && p.launchMode === launchMode)
-
     await this.page.goto('/admin/custom-queue')
-    await this.pick('gamemode', gamemode)
-    await this.pick('launchMode', launchMode)
-    const select = this.page.getByLabel('Start from')
-    const value = template ? `preset:${template.slug}` : ''
-    if ((await select.inputValue()) !== value) {
-      await this.refresh(async () => {
-        await select.selectOption(value)
-      })
-    }
+    await this.pick('gamemode', props.gamemode ?? '6v6')
+    await this.pick('launchMode', props.launchMode ?? 'auto')
     await this.page.getByLabel('Name', { exact: true }).fill(props.name)
     await this.page.getByLabel('Slug').fill(props.slug)
     await this.page

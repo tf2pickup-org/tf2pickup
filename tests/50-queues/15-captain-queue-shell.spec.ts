@@ -3,7 +3,7 @@ import { AdminQueuesPage } from '../pages/admin-queues.page'
 import { defaultQueueSlug } from '../queue-slots'
 
 queues('creates a 6v6 captain queue @multi-queue', async ({ queues, users }) => {
-  const { slug } = await queues.create({ template: 'auto-6v6', launchMode: 'captain' })
+  const { slug } = await queues.create({ gamemode: '6v6', launchMode: 'captain' })
   const page = await users.getAdmin().page()
   const admin = new AdminQueuesPage(page)
 
@@ -24,7 +24,6 @@ queues(
     const page = await users.getAdmin().page()
     const response = await page.request.post('/admin/custom-queue', {
       form: {
-        template: '',
         slug: 'e2e-captain-duo',
         name: 'x',
         gamemode: 'ultiduo',
@@ -43,7 +42,7 @@ queues(
   'a captain queue page has no Clear queue and ignores the auto queue @multi-queue',
   async ({ queues, users }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })

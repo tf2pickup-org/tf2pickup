@@ -16,7 +16,7 @@ queues('an unknown queue is not found @multi-queue', async ({ page }) => {
 })
 
 queues('a disabled queue sends you to / @multi-queue', async ({ queues, page }) => {
-  const { slug } = await queues.create({ template: 'auto-ultiduo' })
+  const { slug } = await queues.create({ gamemode: 'ultiduo' })
   await page.goto(`/q/${slug}`)
   await expect(page).toHaveURL(defaultQueuePath())
   await expect(page.getByText('queue is not available right now')).toBeVisible()
@@ -32,7 +32,7 @@ queues('/ serves the default queue under its own URL @multi-queue', async ({ pag
 })
 
 queues('other queues are their own canonical page @multi-queue', async ({ queues, page }) => {
-  const { slug } = await queues.create({ template: 'auto-ultiduo', enable: true })
+  const { slug } = await queues.create({ gamemode: 'ultiduo', enable: true })
   await page.goto(`/q/${slug}`)
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
     'href',

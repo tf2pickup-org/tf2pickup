@@ -35,15 +35,16 @@ queues('offers captain mode only where the gamemode has it @multi-queue', async 
     page.locator('label', { has: page.locator('input[value="ultiduo"]') }).click(),
   ])
   await expect(page.locator('input[name="launchMode"][value="captain"]')).toBeDisabled()
-  await expect(page.getByLabel('Start from')).toHaveValue('preset:auto-ultiduo')
+  await expect(page.getByRole('list', { name: 'Base map pool' })).toContainText('ultiduo_baloo_v2')
   await expect(page.getByLabel('Player skill threshold', { exact: true })).toHaveCount(0)
 })
 
 queues('keeps the form when a queue cannot be added @multi-queue', async ({ users }) => {
   const page = await users.getAdmin().page()
   const admin = new AdminQueuesPage(page)
-  await admin.create({ slug: 'auto-6v6', name: 'Late night', template: 'auto-9v9' })
+  await admin.create({ slug: 'auto-6v6', name: 'Late night', gamemode: '9v9' })
   await admin.expectFlash('queue auto-6v6 already exists')
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Late night')
-  await expect(page.getByLabel('Start from')).toHaveValue('preset:auto-9v9')
+  await expect(page.locator('input[name="gamemode"][value="9v9"]')).toBeChecked()
+  await expect(page.getByRole('list', { name: 'Base map pool' })).toContainText('koth_proot_b5b')
 })
