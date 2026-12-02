@@ -591,9 +591,9 @@ curl https://tf2pickup.example.com/api/v1/queues/auto-6v6
 
 - `slug` — the queue's identifier in URLs. It is set when the queue is created and never changes.
 - `name` — display name chosen by the admins.
-- `gamemode` — `6v6`, `9v9`, `bball` or `ultiduo`.
-- `launchMode` — how the queue launches a game. `auto` (teams balanced by skill) is the only mode today.
-- `state` — `"waiting"`, `"ready"`, or `"launching"`.
+- `gamemode` — `6v6`, `9v9`, `bball`, `ultiduo`, `4v4` or `ultitrio`.
+- `launchMode` — how the queue launches a game: `auto` (teams balanced by skill) or `captain` (captains pick teams). Captain queues always return empty `slots` and `mapVoteResults`.
+- `state` — `"waiting"`, `"ready"`, or `"launching"`; captain queues can also be `"drafting"` or `"banningMaps"`.
 - `slots[].player` — `null` if the slot is empty.
 - `mapVoteResults` — map names to vote counts. Empty object `{}` if no map vote is in progress.
 - `config.classes[].canMakeFriendsWith` — optional field; present only for classes that support the friend system.
