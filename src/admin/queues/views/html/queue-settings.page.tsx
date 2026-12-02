@@ -54,7 +54,7 @@ export async function QueueSettingsPage(props: { queue: QueueModel; tab: Tab }) 
             <form
               method="post"
               action={`/admin/queues/${queue.slug}/reset`}
-              hx-confirm={`Reset ${queue.name} to its preset? Its name, player verification and skill threshold go back to the preset's. Unsaved changes on this page will be lost.`}
+              hx-confirm={`Reset ${queue.name} to its preset? Its name, player verification, skill threshold and map pool go back to the preset's. Unsaved changes on this page will be lost.`}
             >
               <button
                 type="submit"

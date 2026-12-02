@@ -11,8 +11,7 @@ import { assertSkillThresholdAllowed } from './assert-skill-threshold-allowed'
 import type { SteamId64 } from '../shared/types/steam-id-64'
 import { queuePresets } from './presets'
 
-// /admin/queues/new is the add queue page, so no queue can be served there
-const reservedSlugs = new Set(['new', ...queuePresets.map(({ slug }) => slug)])
+const reservedSlugs = new Set(queuePresets.map(({ slug }) => slug))
 
 /**
  * Adds a disabled queue at the end of the list.

@@ -17,9 +17,15 @@ interface QueueTemplate {
 }
 
 // What a new queue copies: "preset:<slug>" is a preset as defined, "queue:<slug>" an existing
-// queue as it is now, and an empty value copies nothing.
+// queue as it is now (its map pool without play history), and an empty value copies nothing.
 export async function queueTemplate(value: string): Promise<QueueTemplate> {
-  const [kind, slug] = value.split(':')
+  if (value === '') {
+    return { settings: {}, maps: [] }
+  }
+  const [, kind, slug] = /^(preset|queue):(.+)$/.exec(value) ?? []
+  if (!slug) {
+    throw errors.badRequest(`invalid template ${value}`)
+  }
   if (kind === 'preset') {
     const preset = queuePresets.find(p => p.slug === slug)
     if (!preset) {
@@ -31,11 +37,12 @@ export async function queueTemplate(value: string): Promise<QueueTemplate> {
       maps: preset.maps,
     }
   }
-  if (kind === 'queue' && slug) {
-    const queue = await queues.bySlug(slug)
-    return { gamemode: queue.gamemode, settings: settingsOf(queue), maps: queue.maps }
+  const queue = await queues.bySlug(slug)
+  return {
+    gamemode: queue.gamemode,
+    settings: settingsOf(queue),
+    maps: queue.maps.map(map => omit(map, ['cooldown'])),
   }
-  return { settings: {}, maps: [] }
 }
 
 function settingsOf(source: QueueConfiguration): Partial<QueueConfiguration> {

@@ -1,3 +1,4 @@
+import { mapPoolSchema } from '../../../../database/models/map-pool-entry.model'
 import type { QueueModel } from '../../../../database/models/queue.model'
 import { gamemodeConfigs } from '../../../../gamemodes/configs'
 import { Switch } from '../../../../html/components/switch'
@@ -13,40 +14,46 @@ export interface AddQueueValues {
   gamemode?: Gamemode | undefined
   launchMode?: 'auto' | 'captain' | undefined
   template?: string | undefined
+  // the template the form was rendered with
+  shownTemplate?: string | undefined
   name?: string | undefined
   slug?: string | undefined
   requireVerification?: boolean | undefined
   skillThreshold?: number | null | undefined
 }
 
-// Picking another format or template renders the form again, keeping what was typed in.
+// Picking another format or template renders the form again, keeping what was typed in. Until
+// then, the form can't be submitted with the previous template's controls.
 const refresh = {
-  'hx-get': '/admin/queues/new',
+  'hx-get': '/admin/custom-queue',
   'hx-include': '#add-queue-form',
-  'hx-vals': JSON.stringify({ prefill: '1' }),
+  'hx-disabled-elt': '#add-queue-form [type=submit]',
   'hx-target': '#add-queue-form',
   'hx-select': '#add-queue-form',
   'hx-swap': 'outerHTML',
   'hx-trigger': 'change',
 }
 
-// With prefill, who can join comes from the template instead of the given values.
-export async function AddQueuePage(props: { values: AddQueueValues; prefill: boolean }) {
-  const { values } = props
+// Who can join comes from the template on the first visit and whenever the template changes.
+export async function AddQueuePage(values: AddQueueValues) {
   const gamemode = values.gamemode ?? Gamemode.sixes
   const launchMode =
     values.launchMode === 'captain' && gamemodeConfigs[gamemode].captainRoles ? 'captain' : 'auto'
   const options = templateOptions(gamemode, launchMode, await queues.list())
   const template =
     options.find(({ value }) => value === values.template)?.value ?? options[0]!.value
-  const { settings } = await queueTemplate(template)
+  const { settings, maps } = await queueTemplate(template)
+  const prefill =
+    values.shownTemplate === undefined
+      ? values.name === undefined
+      : values.shownTemplate !== template
   const form = {
     gamemode,
     launchMode,
     template,
     name: values.name ?? '',
     slug: values.slug ?? '',
-    ...(props.prefill
+    ...(prefill
       ? {
           requireVerification: settings.requireVerification ?? false,
           skillThreshold: settings.skillThreshold ?? null,
@@ -74,7 +81,13 @@ export async function AddQueuePage(props: { values: AddQueueValues; prefill: boo
         </p>
       </div>
 
-      <form id="add-queue-form" method="post" action="/admin/queues" class="flex flex-col gap-4">
+      <form
+        id="add-queue-form"
+        method="post"
+        action="/admin/custom-queue"
+        class="flex flex-col gap-4"
+      >
+        <input type="hidden" name="shownTemplate" value={form.template} />
         <SettingCard title="Format">
           <SettingRow
             label="Gamemode"
@@ -223,17 +236,19 @@ export async function AddQueuePage(props: { values: AddQueueValues; prefill: boo
           <button type="submit" class="button" data-size="dense">
             Create queue
           </button>
-          <button
-            type="submit"
-            name="enable"
-            value="1"
-            class="button"
-            data-variant="accent"
-            data-size="dense"
-            data-umami-event="create-and-enable-queue"
-          >
-            Create and enable
-          </button>
+          {mapPoolSchema.safeParse(maps).success && (
+            <button
+              type="submit"
+              name="enable"
+              value="1"
+              class="button"
+              data-variant="accent"
+              data-size="dense"
+              data-umami-event="create-and-enable-queue"
+            >
+              Create and enable
+            </button>
+          )}
         </div>
       </form>
     </Admin>

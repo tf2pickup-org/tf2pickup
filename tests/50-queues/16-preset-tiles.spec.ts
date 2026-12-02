@@ -27,11 +27,11 @@ queues('resets a modified preset @multi-queue', async ({ users }) => {
 
 queues('offers captain mode only where the gamemode has it @multi-queue', async ({ users }) => {
   const page = await users.getAdmin().page()
-  await page.goto('/admin/queues/new')
+  await page.goto('/admin/custom-queue')
   await expect(page.locator('input[name="launchMode"][value="captain"]')).toBeEnabled()
 
   await Promise.all([
-    page.waitForResponse(response => response.url().includes('/admin/queues/new?')),
+    page.waitForResponse(response => response.url().includes('/admin/custom-queue?')),
     page.locator('label', { has: page.locator('input[value="ultiduo"]') }).click(),
   ])
   await expect(page.locator('input[name="launchMode"][value="captain"]')).toBeDisabled()
@@ -42,8 +42,8 @@ queues('offers captain mode only where the gamemode has it @multi-queue', async 
 queues('keeps the form when a queue cannot be added @multi-queue', async ({ users }) => {
   const page = await users.getAdmin().page()
   const admin = new AdminQueuesPage(page)
-  await admin.create({ slug: 'new', name: 'Late night', template: 'auto-9v9' })
-  await admin.expectFlash('the new slug is reserved')
+  await admin.create({ slug: 'auto-6v6', name: 'Late night', template: 'auto-9v9' })
+  await admin.expectFlash('queue auto-6v6 already exists')
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Late night')
   await expect(page.getByLabel('Start from')).toHaveValue('preset:auto-9v9')
 })

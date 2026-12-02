@@ -29,7 +29,7 @@ export class AdminQueuesPage {
         ? preset
         : queuePresets.find(p => p.gamemode === preset?.gamemode && p.launchMode === launchMode)
 
-    await this.page.goto('/admin/queues/new')
+    await this.page.goto('/admin/custom-queue')
     await this.pick('gamemode', gamemode)
     await this.pick('launchMode', launchMode)
     const select = this.page.getByLabel('Start from')

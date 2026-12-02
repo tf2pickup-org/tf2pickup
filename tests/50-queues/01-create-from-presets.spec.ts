@@ -3,9 +3,23 @@ import { AdminQueuesPage } from '../pages/admin-queues.page'
 import { queuePresets } from '../../src/queues/presets'
 import { gamemodeConfigs } from '../../src/gamemodes/configs'
 
+// the approved catalog: one row per heading, tiles in this order
+const presetRows: [string, string[]][] = [
+  ['6v6', ['auto-6v6', 'auto-6v6-restricted', 'captain-6v6']],
+  ['9v9 · Highlander', ['auto-9v9', 'auto-9v9-restricted', 'captain-9v9']],
+  ['Other formats', ['auto-bball', 'auto-ultiduo', 'auto-4v4', 'auto-ultitrio']],
+]
+
 queues('shows every preset as a tile @multi-queue', async ({ users }) => {
   const admin = new AdminQueuesPage(await users.getAdmin().page())
   await admin.goto()
+  for (const [group, slugs] of presetRows) {
+    const tiles = await admin.page
+      .getByRole('region', { name: group, exact: true })
+      .getByRole('article')
+      .evaluateAll(articles => articles.map(article => article.getAttribute('aria-label')))
+    expect(tiles).toEqual(slugs.map(slug => `Queue ${slug}`))
+  }
   for (const preset of queuePresets) {
     const tile = admin.row(preset.slug)
     await expect(tile).toContainText(preset.eyebrow)
@@ -14,7 +28,7 @@ queues('shows every preset as a tile @multi-queue', async ({ users }) => {
   }
   await expect(admin.page.getByRole('link', { name: /Add custom queue/ })).toHaveAttribute(
     'href',
-    '/admin/queues/new',
+    '/admin/custom-queue',
   )
 })
 

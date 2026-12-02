@@ -12,6 +12,7 @@ import { list } from './list'
 import { listEnabled } from './list-enabled'
 import { membership } from './membership'
 import { playerCounts } from './player-counts'
+import { playersToRemove } from './players-to-remove'
 import { presetChanges } from './preset-changes'
 import { presetOf } from './preset-of'
 import { queuePageUrl } from './page/queue-page-url'
@@ -37,6 +38,7 @@ export const queues = {
   listEnabled,
   membership,
   playerCounts,
+  playersToRemove,
   presetChanges,
   presetOf,
   queuePageUrl,

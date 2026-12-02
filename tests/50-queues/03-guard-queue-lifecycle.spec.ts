@@ -44,7 +44,7 @@ queues('cannot delete a preset queue @multi-queue', async ({ users }) => {
 
 queues('reserves preset slugs for custom queues @multi-queue', async ({ users }) => {
   const page = await users.getAdmin().page()
-  await page.request.post('/admin/queues', {
+  await page.request.post('/admin/custom-queue', {
     form: { template: '', slug: 'auto-ultitrio', name: 'x', gamemode: '6v6' },
   })
   const admin = new AdminQueuesPage(page)

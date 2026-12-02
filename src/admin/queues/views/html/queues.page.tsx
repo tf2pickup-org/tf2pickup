@@ -15,10 +15,11 @@ import { SaveBar } from '../../../views/html/save-bar'
 import { SettingCard } from '../../../views/html/setting-card'
 import { SettingRow } from '../../../views/html/setting-row'
 
-export async function QueuesPage() {
+// confirmDisable is a queue whose players the admin must agree to remove before it's disabled
+export async function QueuesPage(props: { confirmDisable?: string | undefined } = {}) {
   return (
     <Admin activePage="queues">
-      <QueueList />
+      <QueueList confirmDisable={props.confirmDisable} />
 
       <form method="post" action="/admin/all-queues" class="mt-6" data-save-bar>
         <SettingCard
@@ -60,13 +61,15 @@ const swapList = {
 interface TileState {
   current: number
   required: number
+  removing: number
+  confirmDisable: boolean
   launching: boolean
   isDefault: boolean
   isLastEnabled: boolean
 }
 
 // Swapped as a whole after every change, so the switcher card follows the tiles.
-async function QueueList() {
+async function QueueList(props: { confirmDisable: string | undefined }) {
   const all = await queues.list()
   const enabled = all.filter(queue => queue.enabled)
   const launching = new Set(
@@ -85,6 +88,8 @@ async function QueueList() {
           {
             current,
             required,
+            removing: queue.enabled ? await queues.playersToRemove(queue) : 0,
+            confirmDisable: queue.enabled && queue.slug === props.confirmDisable,
             launching: launching.has(queue._id.toString()),
             isDefault: queue === enabled[0],
             isLastEnabled: queue.enabled && enabled.length === 1,
@@ -128,7 +133,7 @@ async function QueueList() {
           <QueueTile queue={queue} {...states.get(queue)!} />
         ))}
         <a
-          href="/admin/queues/new"
+          href="/admin/custom-queue"
           class="admin-queue-add-tile"
           data-umami-event="add-custom-queue"
         >
@@ -214,7 +219,9 @@ function QueueTile(props: { queue: QueueModel } & TileState) {
       : props.isLastEnabled
         ? 'At least one queue must stay enabled'
         : undefined
-  const players = props.current === 1 ? '1 player is' : `${props.current} players are`
+  const players = props.removing === 1 ? '1 player is' : `${props.removing} players are`
+  const disableMessage = `Disable ${queue.name}? ${players} in this queue. Disabling it removes them from the queue; they can join another one.`
+  const confirmed = JSON.stringify({ confirmed: '1' })
   const settingsUrl = `/admin/queues/${queue.slug}`
   const launchMode = queue.launchMode === 'auto' ? 'Auto' : 'Captain'
   const noConfigs = queue.maps.length > 0 && queue.maps.every(({ execConfig }) => !execConfig)
@@ -245,11 +252,9 @@ function QueueTile(props: { queue: QueueModel } & TileState) {
             hx-post={`/admin/queues/${queue.slug}/${queue.enabled ? 'disable' : 'enable'}`}
             hx-trigger="change"
             {...swapList}
-            data-confirm-change={
-              queue.enabled && props.current > 0
-                ? `Disable ${queue.name}? ${players} in this queue. Disabling it removes them from the queue; they can join another one.`
-                : undefined
-            }
+            {...(queue.enabled && props.removing > 0
+              ? { 'data-confirm-change': disableMessage, 'hx-vals': confirmed }
+              : {})}
             data-umami-event="toggle-queue"
           />
         </span>
@@ -279,8 +284,43 @@ function QueueTile(props: { queue: QueueModel } & TileState) {
           </>
         )}
         <dt>Maps</dt>
-        <dd safe>{`${queue.maps.length}${noConfigs ? ' · no configs' : ''}`}</dd>
+        <dd
+          data-modified={changes.includes('maps') ? '' : undefined}
+          safe
+        >{`${queue.maps.length}${noConfigs ? ' · no configs' : ''}`}</dd>
       </dl>
+      {props.confirmDisable && (
+        <div
+          class="admin-queue-tile-confirm"
+          role="alertdialog"
+          aria-label={`Confirm disabling queue ${queue.slug}`}
+        >
+          <p safe>{disableMessage}</p>
+          <div class="flex flex-row gap-2">
+            <button
+              type="button"
+              class="button"
+              data-variant="accent"
+              data-size="dense"
+              hx-post={`/admin/queues/${queue.slug}/disable`}
+              hx-vals={confirmed}
+              {...swapList}
+            >
+              Disable
+            </button>
+            <button
+              type="button"
+              class="button"
+              data-variant="darker"
+              data-size="dense"
+              hx-get="/admin/queues"
+              {...swapList}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
       {queue.enabled && props.isLastEnabled && (
         <p class="text-alert text-xs">At least one queue must stay enabled</p>
       )}

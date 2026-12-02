@@ -7,11 +7,21 @@ import { events } from '../events'
 import type { SteamId64 } from '../shared/types/steam-id-64'
 import { engines } from './engines'
 import { get } from './get'
+import { playersToRemove } from './players-to-remove'
+import { queueCommand } from './queue-command'
 
-export async function disable(id: QueueId, actor: SteamId64) {
+/**
+ * Disables the queue and removes its players; without confirmed, only when it has none.
+ * @returns false when it has players and isn't confirmed, so the queue stays enabled
+ */
+export async function disable(
+  id: QueueId,
+  actor: SteamId64,
+  { confirmed = false }: { confirmed?: boolean } = {},
+): Promise<boolean> {
   const queue = await get(id)
   if (!queue.enabled) {
-    return
+    return true
   }
 
   if ((await collections.queues.countDocuments({ enabled: true })) <= 1) {
@@ -22,7 +32,20 @@ export async function disable(id: QueueId, actor: SteamId64) {
     throw errors.badRequest('the queue is launching a game')
   }
 
-  await collections.queues.updateOne({ _id: id }, { $set: { enabled: false } })
+  const disabled = await queueCommand(
+    'disable',
+    async () => {
+      if (!confirmed && (await playersToRemove(queue)) > 0) {
+        return false
+      }
+      await collections.queues.updateOne({ _id: id }, { $set: { enabled: false } })
+      return true
+    },
+    { reevaluate: false },
+  )
+  if (!disabled) {
+    return false
+  }
   try {
     await engines[queue.launchMode].teardown(id)
   } catch (error) {
@@ -37,4 +60,5 @@ export async function disable(id: QueueId, actor: SteamId64) {
     actor,
   })
   events.emit('queue:updated', { queue: id })
+  return true
 }
