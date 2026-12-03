@@ -10,6 +10,13 @@ function batchDependencies(context) {
 
   const depCommits = []
 
+  // Squash-merge bodies carry full PR descriptions; their HTML entities (&#39;) parse as issue refs.
+  for (const group of context.commitGroups) {
+    for (const commit of group.commits) {
+      commit.references = []
+    }
+  }
+
   for (const group of context.commitGroups) {
     group.commits = group.commits.filter(commit => {
       if (commit.scope === 'deps') {
