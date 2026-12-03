@@ -1,5 +1,49 @@
 # Changelog
 
+# [5.0.0-alpha.6](https://github.com/tf2pickup-org/tf2pickup/compare/5.0.0-alpha.5...5.0.0-alpha.6) (2026-12-03)
+
+### Bug Fixes
+
+* **chat:** keep live messages around midnight when they arrive out of order ([#1061](https://github.com/tf2pickup-org/tf2pickup/issues/1061)) ([7e966ad](https://github.com/tf2pickup-org/tf2pickup/commit/7e966ad8c43fcb047b8fd7fbe60de9e208fd7e2b))
+* **configuration:** validate setting ranges in the model ([#1041](https://github.com/tf2pickup-org/tf2pickup/issues/1041)) ([277d07a](https://github.com/tf2pickup-org/tf2pickup/commit/277d07aae7454a54848be24ab199e1365d939e58))
+* **docker:** mount umami-db volume at postgres 18+ data root ([#1044](https://github.com/tf2pickup-org/tf2pickup/issues/1044)) ([f6a055f](https://github.com/tf2pickup-org/tf2pickup/commit/f6a055f5f99d8289b23c5cfded6e5abfe7a4c5ff))
+* **games:** align filter dropdown options with the label ([#1047](https://github.com/tf2pickup-org/tf2pickup/issues/1047)) ([5f3cbe2](https://github.com/tf2pickup-org/tf2pickup/commit/5f3cbe20f650a87a5bf38616f661ec1ef418aa34))
+* **games:** bring a game page up to date when its socket (re)connects ([#1055](https://github.com/tf2pickup-org/tf2pickup/issues/1055)) ([7c98d85](https://github.com/tf2pickup-org/tf2pickup/commit/7c98d8546951072eb03d33ac98e331b9d0a50160))
+* **games:** game lifecycle owns activeGame occupancy ([#1042](https://github.com/tf2pickup-org/tf2pickup/issues/1042)) ([1f48c81](https://github.com/tf2pickup-org/tf2pickup/commit/1f48c81d19f4f5d2a3a88f48977466313bea557d))
+* **games:** give sync-detected offline players the normal rejoin window ([#1054](https://github.com/tf2pickup-org/tf2pickup/issues/1054)) ([29dc7a7](https://github.com/tf2pickup-org/tf2pickup/commit/29dc7a72e40513ee3540ac320618389ff43d71cd))
+* **games:** ignore game log lines with a malformed steam id ([#1063](https://github.com/tf2pickup-org/tf2pickup/issues/1063)) ([81cc162](https://github.com/tf2pickup-org/tf2pickup/commit/81cc16286ad173b2becf3128aa71daa7c6dbff8a))
+* **games:** log the game-winning round before the game ends ([#1053](https://github.com/tf2pickup-org/tf2pickup/issues/1053)) ([10f37f6](https://github.com/tf2pickup-org/tf2pickup/commit/10f37f654fb6aeae68c10387ab40b124b232cb32))
+* **games:** one launch token so a replayed auto launch reuses its game ([#1043](https://github.com/tf2pickup-org/tf2pickup/issues/1043)) ([5da6e35](https://github.com/tf2pickup-org/tf2pickup/commit/5da6e35fc5bccd2df467cebb13de982ddb8040e8))
+* **html:** animate the profile menu with CSS and drop motion ([#1067](https://github.com/tf2pickup-org/tf2pickup/issues/1067)) ([96f24be](https://github.com/tf2pickup-org/tf2pickup/commit/96f24be74249b7e2c27aa2792c16af1a89ebf66b))
+* **mumble:** support Mumble server v1.6.1001 ([#1056](https://github.com/tf2pickup-org/tf2pickup/issues/1056)) ([bb62af1](https://github.com/tf2pickup-org/tf2pickup/commit/bb62af1d9036acea5b284e272dc7063efc033d69))
+* **otel:** load the package version synchronously so MongoDB gets instrumented ([#1049](https://github.com/tf2pickup-org/tf2pickup/issues/1049)) ([c4c304c](https://github.com/tf2pickup-org/tf2pickup/commit/c4c304c75b1935bf045c257e09e70d799e21268f))
+* **queues:** drop the captain queue "missing: …" line ([#1038](https://github.com/tf2pickup-org/tf2pickup/issues/1038)) ([992f6c9](https://github.com/tf2pickup-org/tf2pickup/commit/992f6c9f2b65ebc2e02b1b947a4db12fa3ef6817))
+
+### Features
+
+* **admin:** pick queues from preset tiles on the admin queues page ([#1069](https://github.com/tf2pickup-org/tf2pickup/issues/1069)) ([a5fcdff](https://github.com/tf2pickup-org/tf2pickup/commit/a5fcdffbfa82f16fccc435798be99fb585d3f7ad))
+* **players:** add Stats tab to player profile ([#1048](https://github.com/tf2pickup-org/tf2pickup/issues/1048)) ([2be9774](https://github.com/tf2pickup-org/tf2pickup/commit/2be97744c2531b127b83f52a1f6ccbb0b33e5049))
+* **queues:** add mobile chat and online player sheet to the queue page ([#1060](https://github.com/tf2pickup-org/tf2pickup/issues/1060)) ([1309153](https://github.com/tf2pickup-org/tf2pickup/commit/130915306ab028eac03857579f646d4e2b267d56))
+
+### Performance Improvements
+
+* **chat:** store the author on the chat message ([#1050](https://github.com/tf2pickup-org/tf2pickup/issues/1050)) ([0517792](https://github.com/tf2pickup-org/tf2pickup/commit/0517792bb7ee7ecea20c2992736a89f0bcc39443))
+* **games:** stop returning the game log on every line and prefilter match regexes ([#1058](https://github.com/tf2pickup-org/tf2pickup/issues/1058)) ([b37513a](https://github.com/tf2pickup-org/tf2pickup/commit/b37513a8c47eaae81bde12972c83d7896eb111b6))
+* register only the used chart.js components instead of chart.js/auto ([#1066](https://github.com/tf2pickup-org/tf2pickup/issues/1066)) ([97ca303](https://github.com/tf2pickup-org/tf2pickup/commit/97ca3033799cd7bec3ee7e3ca6fcc77821242233))
+
+### Dependencies
+
+* @fastify/otel to v1.0.2 ([1eba15c](https://github.com/tf2pickup-org/tf2pickup/commit/1eba15cd1a5f7e6b20e177af02ec02170d38df2a))
+* @fastify/static to v11 ([#1059](https://github.com/tf2pickup-org/tf2pickup/issues/1059)) ([41037b3](https://github.com/tf2pickup-org/tf2pickup/commit/41037b35abfea208039f73e39621e24435608dfc))
+* @napi-rs/canvas to v1.2.0 ([8744d07](https://github.com/tf2pickup-org/tf2pickup/commit/8744d070f245b7013f1c4f1576057704dd37a528))
+* @napi-rs/canvas to v1.2.1 ([252d275](https://github.com/tf2pickup-org/tf2pickup/commit/252d275492bf861ad42e8bc1a0eb33e03f5e0c61))
+* chart.js to v4.6.2 ([7513fb0](https://github.com/tf2pickup-org/tf2pickup/commit/7513fb05b734f148fdbef130b6124358fbc3c984))
+* marked to v18.3.0 ([b496318](https://github.com/tf2pickup-org/tf2pickup/commit/b49631860ba94d28d5f123ec76ea74fb84c896c2))
+* opentelemetry-js-contrib monorepo ([1788887](https://github.com/tf2pickup-org/tf2pickup/commit/1788887384c7b1348e1eddee16eb7786c607ba3a))
+* postcss to v8.5.34 ([c83da72](https://github.com/tf2pickup-org/tf2pickup/commit/c83da7238fb4a829d74a52b7147734556f5c356e))
+* type-fest to v6 ([#1018](https://github.com/tf2pickup-org/tf2pickup/issues/1018)) ([416fddb](https://github.com/tf2pickup-org/tf2pickup/commit/416fddb78bce8ce98405f3d6ea9744e33ad5617a))
+* ws to v8.23.1 ([bf95750](https://github.com/tf2pickup-org/tf2pickup/commit/bf95750d706767ff24ff783a10d5b2b442bbc98b))
+
 # [5.0.0-alpha.5](https://github.com/tf2pickup-org/tf2pickup/compare/5.0.0-alpha.4...5.0.0-alpha.5) (2026-11-24)
 
 ### Bug Fixes
