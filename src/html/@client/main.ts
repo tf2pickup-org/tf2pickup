@@ -43,5 +43,6 @@ import './slug-from'
 import './sound-blocked-alert'
 import './tabs'
 import './toggle-disabled'
+import './umami-boosted-links'
 
 export { goTo } from './navigation'
