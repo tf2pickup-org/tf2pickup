@@ -7,7 +7,7 @@ queues(
     const admin = await users.getAdmin().adminPage()
     const before = await admin.mapPool(defaultQueueSlug())
 
-    const { slug } = await queues.create({ template: 'auto-6v6' })
+    const { slug } = await queues.create({ gamemode: '6v6' })
     const pool = [
       { name: 'cp_isolated_a', execConfig: 'etf2l_6v6_5cp' },
       { name: 'cp_isolated_b', execConfig: 'etf2l_6v6_5cp' },

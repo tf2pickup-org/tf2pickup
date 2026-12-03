@@ -22,7 +22,7 @@ queues(
     await queuePage.goto()
     await expect(queuePage.slot('scout-1').joinButton()).toBeDisabled()
 
-    const { slug } = await queues.create({ template: 'auto-6v6', enable: true })
+    const { slug } = await queues.create({ gamemode: '6v6', enable: true })
     await new AdminQueuesPage(admin.page).moveToTop(slug)
     await queuePage.goto()
     await expect(queuePage.slot('scout-1').joinButton()).toBeEnabled()
@@ -39,7 +39,7 @@ queues(
     await queuePage.goto()
     await expect(queuePage.slot('scout-1').joinButton()).toBeDisabled()
 
-    const { slug } = await queues.create({ template: 'auto-6v6', enable: true })
+    const { slug } = await queues.create({ gamemode: '6v6', enable: true })
     await new AdminQueuesPage(admin.page).moveToTop(slug)
     await queuePage.goto()
     await expect(queuePage.slot('scout-1').joinButton()).toBeEnabled()

@@ -13,6 +13,7 @@ import { remove } from './remove'
 import { engines } from './engines'
 import { events } from '../events'
 import { QueueState } from '../database/models/queue-state.model'
+import { playersToRemove } from './players-to-remove'
 
 vi.mock('../database/collections', () => {
   const collection = () => ({
@@ -40,6 +41,12 @@ vi.mock('../activity-log', () => ({ activityLog: { record: vi.fn() } }))
 vi.mock('../events', () => ({ events: { emit: vi.fn() } }))
 vi.mock('./get', () => ({ get: vi.fn() }))
 vi.mock('./list', () => ({ list: vi.fn() }))
+vi.mock('./queue-command', () => ({
+  queueCommand: vi.fn((_operation: string, fn: (emit: () => void) => Promise<unknown>) =>
+    fn(vi.fn()),
+  ),
+}))
+vi.mock('./players-to-remove', () => ({ playersToRemove: vi.fn() }))
 vi.mock('./engines', () => ({
   engines: {
     auto: { reset: vi.fn(), teardown: vi.fn() },
@@ -64,6 +71,7 @@ function withQueue(queue: object) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(playersToRemove).mockReset().mockResolvedValue(0)
 })
 
 describe('create()', () => {
@@ -87,7 +95,7 @@ describe('create()', () => {
 
     const queue = await create(
       {
-        slug: 'captain-6v6',
+        slug: 'captains',
         name: 'Captains',
         gamemode: '6v6' as never,
         launchMode: 'captain',
@@ -116,6 +124,14 @@ describe('create()', () => {
     await expect(
       create({ slug: 'taken', name: 'x', gamemode: '6v6' as never, launchMode: 'auto' }, [], actor),
     ).rejects.toThrow('queue taken already exists')
+  })
+
+  it.each(['auto-6v6', 'auto-4v4'])('reserves the %s slug', async slug => {
+    vi.mocked(collections.queues.countDocuments).mockResolvedValue(0)
+    await expect(
+      create({ slug, name: 'x', gamemode: '6v6' as never, launchMode: 'auto' }, [], actor),
+    ).rejects.toThrow(`the ${slug} slug is reserved`)
+    expect(collections.queues.insertOne).not.toHaveBeenCalled()
   })
 
   it('rejects an invalid slug', async () => {
@@ -173,7 +189,43 @@ describe('disable()', () => {
       { _id: id },
       { $set: { enabled: false } },
     )
-    expect(engines.captain.teardown).toHaveBeenCalledWith(id)
+    expect(engines.captain.teardown).toHaveBeenCalledWith(id, expect.any(Function))
+    expect(engines.auto.teardown).not.toHaveBeenCalled()
+  })
+
+  it('keeps a queue with players enabled until the removal is confirmed', async () => {
+    withQueue({ enabled: true })
+    vi.mocked(collections.queues.countDocuments).mockResolvedValue(2)
+    vi.mocked(playersToRemove).mockResolvedValueOnce(1)
+
+    await expect(disable(id, actor)).resolves.toBe(false)
+
+    expect(collections.queues.updateOne).not.toHaveBeenCalled()
+    expect(engines.auto.teardown).not.toHaveBeenCalled()
+  })
+
+  it('removes the players once confirmed', async () => {
+    withQueue({ enabled: true })
+    vi.mocked(collections.queues.countDocuments).mockResolvedValue(2)
+    vi.mocked(playersToRemove).mockResolvedValueOnce(1)
+
+    await expect(disable(id, actor, { confirmedPlayers: 1 })).resolves.toBe(true)
+
+    expect(collections.queues.updateOne).toHaveBeenCalledWith(
+      { _id: id },
+      { $set: { enabled: false } },
+    )
+    expect(engines.auto.teardown).toHaveBeenCalledWith(id, expect.any(Function))
+  })
+
+  it('asks again when more players joined than were confirmed', async () => {
+    withQueue({ enabled: true })
+    vi.mocked(collections.queues.countDocuments).mockResolvedValue(2)
+    vi.mocked(playersToRemove).mockResolvedValueOnce(2)
+
+    await expect(disable(id, actor, { confirmedPlayers: 1 })).resolves.toBe(false)
+
+    expect(collections.queues.updateOne).not.toHaveBeenCalled()
     expect(engines.auto.teardown).not.toHaveBeenCalled()
   })
 
@@ -187,15 +239,12 @@ describe('disable()', () => {
     expect(collections.queues.updateOne).not.toHaveBeenCalled()
   })
 
-  it('re-enables the queue when the teardown fails', async () => {
+  it('keeps the queue enabled when the teardown fails', async () => {
     withQueue({ enabled: true, launchMode: 'auto' })
     vi.mocked(collections.queues.countDocuments).mockResolvedValue(2)
     vi.mocked(engines.auto.teardown).mockRejectedValueOnce(new Error('invalid queue state'))
     await expect(disable(id, actor)).rejects.toThrow('invalid queue state')
-    expect(collections.queues.updateOne).toHaveBeenLastCalledWith(
-      { _id: id },
-      { $set: { enabled: true } },
-    )
+    expect(collections.queues.updateOne).not.toHaveBeenCalled()
   })
 })
 
@@ -203,6 +252,12 @@ describe('remove()', () => {
   it('refuses an enabled queue', async () => {
     withQueue({ enabled: true })
     await expect(remove(id, actor)).rejects.toThrow('disable the queue before deleting it')
+    expect(collections.queues.deleteOne).not.toHaveBeenCalled()
+  })
+
+  it('refuses a preset queue', async () => {
+    withQueue({ enabled: false, slug: 'auto-ultiduo', gamemode: 'ultiduo' })
+    await expect(remove(id, actor)).rejects.toThrow('a preset queue cannot be deleted')
     expect(collections.queues.deleteOne).not.toHaveBeenCalled()
   })
 

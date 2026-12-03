@@ -4,8 +4,7 @@ import { PlayerRole } from '../../../database/models/player.model'
 import { QueueSettingsPage } from '../../../admin/queues/views/html/queue-settings.page'
 import { QueuesPage } from '../../../admin/queues/views/html/queues.page'
 import { queues } from '../../../queues'
-import { queuePresets } from '../../../queues/presets'
-import { Gamemode } from '../../../shared/types/gamemode'
+import { adminError } from '../../../admin/admin-error'
 import { routes } from '../../../utils/routes'
 import { durationUnit } from '../../../admin/games/duration-unit'
 import { MapPoolEntry as MapPoolEntryCmp } from '../../../admin/queues/views/html/map-pool-entry'
@@ -36,18 +35,7 @@ async function act(
   try {
     request.flash('success', await action())
   } catch (error) {
-    if (
-      error instanceof Error &&
-      'statusCode' in error &&
-      typeof error.statusCode === 'number' &&
-      error.statusCode < 500
-    ) {
-      request.flash('error', error.message)
-    } else if (error instanceof z.ZodError) {
-      request.flash('error', error.issues.map(({ message }) => message).join(', '))
-    } else {
-      throw error
-    }
+    request.flash('error', adminError(error))
   }
   await reply.redirect(redirectTo)
 }
@@ -57,35 +45,11 @@ export default routes(async app => {
   const config = { authorize: [PlayerRole.admin] }
 
   app
-    .get('/', { config }, async (_request, reply) => {
-      await reply.status(200).html(QueuesPage())
-    })
-    .post(
+    .get(
       '/',
-      {
-        config,
-        schema: {
-          body: z.object({
-            template: z.string().default(''),
-            slug: z.string(),
-            name: z.string(),
-            gamemode: z.enum(Gamemode),
-            launchMode: z.enum(['auto', 'captain']).default('auto'),
-          }),
-        },
-      },
+      { config, schema: { querystring: z.object({ confirmDisable: z.string().optional() }) } },
       async (request, reply) => {
-        const { template, slug, name, gamemode, launchMode } = request.body
-        await act(request, reply, '/admin/queues', async () => {
-          const preset = queuePresets.find(p => p.slug === template)
-          const { maps, ...base } = preset ?? { gamemode, maps: [] }
-          await queues.create(
-            { ...base, launchMode, slug, name },
-            maps,
-            request.user!.player.steamId,
-          )
-          return `Queue ${slug} added`
-        })
+        await reply.status(200).html(QueuesPage(request.query))
       },
     )
     .get('/:slug', { config, schema: { params: slugParams } }, async (request, reply) => {
@@ -238,11 +202,41 @@ export default routes(async app => {
         return `Queue ${queue.slug} enabled`
       })
     })
-    .post('/:slug/disable', { config, schema: { params: slugParams } }, async (request, reply) => {
+    .post(
+      '/:slug/disable',
+      {
+        config,
+        schema: {
+          params: slugParams,
+          body: z
+            .object({ confirmedPlayers: z.coerce.number().int().min(0).optional() })
+            .optional(),
+        },
+      },
+      async (request, reply) => {
+        const queue = await queues.bySlug(request.params.slug)
+        try {
+          const disabled = await queues.disable(queue._id, request.user!.player.steamId, {
+            confirmedPlayers: request.body?.confirmedPlayers ?? 0,
+          })
+          if (!disabled) {
+            await reply.redirect(
+              `/admin/queues?${new URLSearchParams({ confirmDisable: queue.slug })}`,
+            )
+            return
+          }
+          request.flash('success', `Queue ${queue.slug} disabled`)
+        } catch (error) {
+          request.flash('error', adminError(error))
+        }
+        await reply.redirect('/admin/queues')
+      },
+    )
+    .post('/:slug/reset', { config, schema: { params: slugParams } }, async (request, reply) => {
       const queue = await queues.bySlug(request.params.slug)
-      await act(request, reply, '/admin/queues', async () => {
-        await queues.disable(queue._id, request.user!.player.steamId)
-        return `Queue ${queue.slug} disabled`
+      await act(request, reply, `/admin/queues/${queue.slug}`, async () => {
+        await queues.resetToPreset(queue._id, request.user!.player.steamId)
+        return `Queue ${queue.slug} reset to its preset`
       })
     })
     .post('/:slug/delete', { config, schema: { params: slugParams } }, async (request, reply) => {

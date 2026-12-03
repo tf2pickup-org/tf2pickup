@@ -69,7 +69,7 @@ async function resolveSetting(props: {
   }
   if (props.queueSetting) {
     const { queue, field } = props.queueSetting
-    const defaultValue = queueSettingDefault(field)
+    const defaultValue = queueSettingDefault(queue, field)
     return {
       resetKey: `queues.${queue.slug}.${field}`,
       modified: defaultValue !== undefined && !isEqual(queue[field], defaultValue),

@@ -8,7 +8,7 @@ import { expect, queues } from '../fixtures/queues'
 const test = queues.extend<{ page9v9: void }>({
   page9v9: [
     async ({ queues }, use) => {
-      await queues.create({ template: 'auto-9v9', enable: true })
+      await queues.create({ gamemode: '9v9', enable: true })
       await use()
     },
     { auto: true },

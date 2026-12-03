@@ -50,6 +50,9 @@ export async function join(
   }
 
   return await queueCommand('join', async emit => {
+    if (!(await get(queue)).enabled) {
+      throw errors.badRequest('This queue is disabled')
+    }
     const state = await getState(queue)
     if (![QueueState.waiting, QueueState.ready].includes(state)) {
       throw withLogLevel(errors.badRequest('invalid queue state'), 'debug')

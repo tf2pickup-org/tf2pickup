@@ -73,7 +73,7 @@ test.describe('captain draft @multi-queue', () => {
     page,
   }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })
@@ -111,7 +111,7 @@ test.describe('captain draft @multi-queue', () => {
   }) => {
     await gameServer.sendHeartbeat()
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })
@@ -175,7 +175,7 @@ test.describe('captain draft @multi-queue', () => {
 
   test('sign-up for the next game stays open during a draft', async ({ queues, users }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })

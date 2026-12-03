@@ -3,12 +3,12 @@ import { AdminQueuesPage } from '../pages/admin-queues.page'
 import { defaultQueueSlug } from '../queue-slots'
 
 queues('creates a 6v6 captain queue @multi-queue', async ({ queues, users }) => {
-  const { slug } = await queues.create({ template: 'auto-6v6', launchMode: 'captain' })
+  const { slug } = await queues.create({ gamemode: '6v6', launchMode: 'captain' })
   const page = await users.getAdmin().page()
   const admin = new AdminQueuesPage(page)
 
   await admin.goto()
-  await expect(admin.row(slug)).toContainText('captain')
+  await expect(admin.row(slug)).toContainText('6v6 · Captain')
 
   await page.goto(`/admin/queues/${slug}`)
   await expect(page.getByText('6v6 · captain')).toBeVisible()
@@ -22,15 +22,16 @@ queues(
   'refuses a captain queue for ultiduo, even from a crafted POST @multi-queue',
   async ({ users }) => {
     const page = await users.getAdmin().page()
-    await page.request.post('/admin/queues', {
+    const response = await page.request.post('/admin/custom-queue', {
       form: {
-        template: '',
         slug: 'e2e-captain-duo',
         name: 'x',
         gamemode: 'ultiduo',
         launchMode: 'captain',
       },
     })
+    expect(response.url()).toContain('/admin/custom-queue?')
+    expect(await response.text()).toContain('ultiduo queues cannot use captain mode')
     const admin = new AdminQueuesPage(page)
     await admin.goto()
     await expect(admin.row('e2e-captain-duo')).toHaveCount(0)
@@ -41,7 +42,7 @@ queues(
   'a captain queue page has no Clear queue and ignores the auto queue @multi-queue',
   async ({ queues, users }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })

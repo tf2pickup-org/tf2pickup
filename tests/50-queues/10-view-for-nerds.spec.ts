@@ -1,7 +1,7 @@
 import { expect, queues } from '../fixtures/queues'
 
 queues('queue settings can be edited as a nerd @multi-queue', async ({ queues, users }) => {
-  const { slug } = await queues.create({ template: 'auto-bball' })
+  const { slug } = await queues.create({ gamemode: 'bball' })
   const page = await users.getAdmin().page()
   const key = `queues.${slug}.mapCooldown`
 

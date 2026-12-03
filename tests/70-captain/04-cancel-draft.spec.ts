@@ -60,7 +60,7 @@ test.describe('cancelling a captain draft @multi-queue', () => {
     page,
   }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })
@@ -112,7 +112,7 @@ test.describe('cancelling a captain draft @multi-queue', () => {
 
   test('declining the confirmation leaves the draft running', async ({ queues, users, page }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })
@@ -134,7 +134,7 @@ test.describe('cancelling a captain draft @multi-queue', () => {
     page,
   }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })

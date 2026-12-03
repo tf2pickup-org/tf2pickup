@@ -8,27 +8,40 @@ export class AdminQueuesPage {
   }
 
   row(slug: string) {
-    return this.page.getByRole('row', { name: `Queue ${slug}`, exact: true })
+    return this.page.getByRole('article', { name: `Queue ${slug}`, exact: true })
   }
 
   async create(props: {
     slug: string
     name: string
-    template?: string | undefined
     gamemode?: string | undefined
     launchMode?: 'auto' | 'captain' | undefined
+    enable?: boolean | undefined
   }) {
-    await this.goto()
-    await this.page.getByLabel('Start from').selectOption(props.template ?? '')
+    await this.page.goto('/admin/custom-queue')
+    await this.pick('gamemode', props.gamemode ?? '6v6')
+    await this.pick('launchMode', props.launchMode ?? 'auto')
     await this.page.getByLabel('Name', { exact: true }).fill(props.name)
     await this.page.getByLabel('Slug').fill(props.slug)
-    if (props.launchMode) {
-      await this.page.getByLabel('Launch mode').selectOption(props.launchMode)
-    }
-    if (props.gamemode) {
-      await this.page.getByLabel('Gamemode (blank queues only)').selectOption(props.gamemode)
-    }
-    await this.page.getByRole('button', { name: 'Add queue' }).click()
+    await this.page
+      .getByRole('button', { name: props.enable ? 'Create and enable' : 'Create queue' })
+      .click()
+  }
+
+  // picking another format renders the form again
+  private async pick(name: 'gamemode' | 'launchMode', value: string) {
+    const radio = this.page.locator(`input[name="${name}"][value="${value}"]`)
+    if (await radio.isChecked()) return
+    await this.refresh(async () => {
+      await this.page.locator('label', { has: radio }).click()
+    })
+  }
+
+  // waits until the form is swapped, so nothing is typed into the old one
+  private async refresh(change: () => Promise<void>) {
+    const form = await this.page.locator('#add-queue-form').elementHandle()
+    await change()
+    await this.page.waitForFunction(old => !old.isConnected, form)
   }
 
   enabledSwitch(slug: string) {
@@ -40,56 +53,67 @@ export class AdminQueuesPage {
   }
 
   async disable(slug: string) {
-    await this.toggle(slug, 'disable')
+    if (await this.toggle(slug, 'disable')) {
+      await Promise.all([
+        this.page.waitForResponse(`**/admin/queues/${slug}/disable`),
+        this.page
+          .getByRole('alertdialog', { name: `Confirm disabling queue ${slug}` })
+          .getByRole('button', { name: 'Disable', exact: true })
+          .click(),
+      ])
+    }
   }
 
+  // tells whether the server asked to confirm removing the queue's players
   private async toggle(slug: string, action: 'enable' | 'disable') {
     await this.goto()
-    await Promise.all([
-      this.page.waitForResponse(`**/admin/queues/${slug}/${action}`),
+    const [response] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          response.request().redirectedFrom()?.url().endsWith(`/admin/queues/${slug}/${action}`) ??
+          false,
+      ),
       // the slider covers the checkbox, as it does for a player
       this.enabledSwitch(slug).locator('..').click(),
     ])
+    return new URL(response.url()).searchParams.has('confirmDisable')
+  }
+
+  deleteButton(slug: string) {
+    return this.page.getByRole('button', { name: `Delete queue ${slug}` })
   }
 
   async delete(slug: string) {
-    await this.goto()
+    await this.page.goto(`/admin/queues/${slug}`)
     this.page.once('dialog', dialog => dialog.accept())
-    await this.row(slug)
-      .getByRole('button', { name: `Delete queue ${slug}` })
-      .click()
+    await this.deleteButton(slug).click()
+    await this.page.waitForURL('**/admin/queues')
     await expect(this.row(slug)).toHaveCount(0)
+  }
+
+  orderItem(slug: string) {
+    return this.page.getByRole('listitem', { name: `Queue order ${slug}`, exact: true })
   }
 
   async move(slug: string, direction: 'up' | 'down') {
     await this.goto()
     const before = await this.index(slug)
+    await this.orderItem(slug).focus()
     await Promise.all([
       this.page.waitForResponse('**/admin/all-queues/order'),
-      this.row(slug)
-        .getByRole('button', { name: `Move queue ${slug} ${direction}` })
-        .click(),
+      this.page.keyboard.press(direction === 'up' ? 'ArrowLeft' : 'ArrowRight'),
     ])
     await expect.poll(() => this.index(slug)).toBe(before + (direction === 'up' ? -1 : 1))
   }
 
   async dragAbove(slug: string, target: string) {
-    // a drag in Playwright doesn't scroll, so both rows have to be on screen
-    const viewport = this.page.viewportSize()
-    await this.page.setViewportSize({ width: 1280, height: 2000 })
-    try {
-      await this.goto()
-      await Promise.all([
-        this.page.waitForResponse('**/admin/all-queues/order'),
-        this.row(slug)
-          .locator('[data-drag-handle]')
-          .dragTo(this.row(target), { targetPosition: { x: 10, y: 2 } }),
-      ])
-    } finally {
-      if (viewport) {
-        await this.page.setViewportSize(viewport)
-      }
-    }
+    await this.goto()
+    await Promise.all([
+      this.page.waitForResponse('**/admin/all-queues/order'),
+      this.orderItem(slug)
+        .locator('[data-drag-handle]')
+        .dragTo(this.orderItem(target), { targetPosition: { x: 2, y: 10 } }),
+    ])
   }
 
   async moveToTop(slug: string) {
@@ -99,12 +123,12 @@ export class AdminQueuesPage {
     }
   }
 
-  // position among the queues, 0 being the first
-  private async index(slug: string) {
+  // position among the enabled queues, 0 being the default one
+  async index(slug: string) {
     const names = await this.page
-      .getByRole('row', { name: /^Queue / })
-      .evaluateAll(rows => rows.map(row => row.getAttribute('aria-label')))
-    return names.indexOf(`Queue ${slug}`)
+      .getByRole('listitem', { name: /^Queue order / })
+      .evaluateAll(items => items.map(item => item.getAttribute('aria-label')))
+    return names.indexOf(`Queue order ${slug}`)
   }
 
   async isEnabled(slug: string) {

@@ -76,7 +76,7 @@ test.describe('captain ready-up @multi-queue', () => {
     page,
   }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })
@@ -128,7 +128,7 @@ test.describe('captain ready-up @multi-queue', () => {
     page,
   }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })
@@ -149,7 +149,7 @@ test.describe('captain ready-up @multi-queue', () => {
     page,
   }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })
@@ -172,7 +172,7 @@ test.describe('captain ready-up @multi-queue', () => {
     page,
   }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })
@@ -198,7 +198,7 @@ test.describe('captain ready-up @multi-queue', () => {
     page,
   }) => {
     const { slug } = await queues.create({
-      template: 'auto-6v6',
+      gamemode: '6v6',
       launchMode: 'captain',
       enable: true,
     })

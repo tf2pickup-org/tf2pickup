@@ -2,7 +2,7 @@ import { expect, queues } from '../fixtures/queues'
 import { AdminQueuesPage } from '../pages/admin-queues.page'
 
 queues('queue changes show up in the activity log @multi-queue', async ({ queues, users }) => {
-  const { slug } = await queues.create({ template: 'auto-bball', enable: true })
+  const { slug } = await queues.create({ gamemode: 'bball', enable: true })
   const page = await users.getAdmin().page()
   const admin = new AdminQueuesPage(page)
   await admin.disable(slug)

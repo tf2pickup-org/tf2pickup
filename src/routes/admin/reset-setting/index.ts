@@ -29,7 +29,7 @@ export default routes(async app => {
         await configuration.reset(key, actor)
       } else {
         const { queue, field } = await parseQueueSettingKey(key)
-        const defaultValue = queueSettingDefault(field)
+        const defaultValue = queueSettingDefault(queue, field)
         if (defaultValue === undefined) {
           throw errors.badRequest(`${field} has no default`)
         }

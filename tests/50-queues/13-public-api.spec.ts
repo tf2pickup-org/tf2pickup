@@ -7,8 +7,8 @@ interface QueueList {
 }
 
 queues('the API lists enabled queues in order @multi-queue', async ({ queues, users, request }) => {
-  const ultiduo = await queues.create({ template: 'auto-ultiduo', enable: true })
-  const bball = await queues.create({ template: 'auto-bball' })
+  const ultiduo = await queues.create({ gamemode: 'ultiduo', enable: true })
+  const bball = await queues.create({ gamemode: 'bball' })
 
   const slugs = async () =>
     ((await (await request.get('/api/v1/queues')).json()) as QueueList)._embedded.queues.map(
