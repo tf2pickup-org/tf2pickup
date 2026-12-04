@@ -26,10 +26,13 @@ const player1 = '76561198000000001' as SteamId64
 const player2 = '76561198000000002' as SteamId64
 const replacement = '76561198000000003' as SteamId64
 
+// a local midnight fixture, since the day key is the instance's local calendar day
+const launchDay = new Date(2026, 2, 5)
+
 function game(overrides: Partial<GameModel> = {}): GameModel {
   return {
     number: 7 as GameNumber,
-    events: [{ at: new Date('2026-03-05T12:00:00Z'), event: 'created' }],
+    events: [{ at: launchDay, event: 'created' }],
     slots: [{ player: player1 }, { player: player2 }],
     ...overrides,
   } as unknown as GameModel
@@ -76,5 +79,15 @@ describe('record game activity', () => {
       { $inc: { 'stats.activity.2026-03-05': 1 } },
       { upsert: false },
     )
+  })
+
+  it('does not count a second launch when a player takes their own slot back', async () => {
+    await handler('game:playerReplaced')({
+      game: game(),
+      replacee: player2,
+      replacement: player2,
+    } as never)
+
+    expect(mockUpdateOne).not.toHaveBeenCalled()
   })
 })

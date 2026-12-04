@@ -35,7 +35,11 @@ export default fp(
 
     events.on(
       'game:playerReplaced',
-      safe(async ({ game, replacement }) => {
+      safe(async ({ game, replacee, replacement }) => {
+        // a player taking back their own slot did not launch another game
+        if (replacee === replacement) {
+          return
+        }
         await countLaunch(launchDay(game), replacement)
       }),
     )

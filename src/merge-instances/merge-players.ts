@@ -105,7 +105,7 @@ function mergeRecordsByGamemode(
 ): NonNullable<PlayerStats['records']> {
   const merged: PlayerStats['records'] = {}
   for (const gamemode of Object.values(Gamemode)) {
-    const records = mergePlayerRecords(a?.[gamemode], b?.[gamemode])
+    const records = mergePlayerRecords(a?.[gamemode], b?.[gamemode], 'primary')
     if (Object.keys(records).length > 0) {
       merged[gamemode] = records
     }

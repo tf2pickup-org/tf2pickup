@@ -11,8 +11,15 @@ vi.mock('./player-profile-layout', () => ({
 }))
 
 const steamId = '76561198000000001' as SteamId64
-const recentDay = format(subDays(new Date(), 3), 'yyyy-MM-dd')
-const oldDay = format(subYears(new Date(), 2), 'yyyy-MM-dd')
+// local dates, since both the stored day keys and the heatmap cells are local calendar days
+const recentDate = subDays(new Date(), 3)
+const oldDate = subYears(new Date(), 2)
+const recentDay = format(recentDate, 'yyyy-MM-dd')
+const oldDay = format(oldDate, 'yyyy-MM-dd')
+
+function cellTitle(day: Date, games: number) {
+  return `[title="${games} ${games === 1 ? 'game' : 'games'} on ${format(day, 'MMM d, yyyy')}"]`
+}
 
 function player(overrides: Partial<PlayerPageData> = {}): PlayerPageData {
   return {
@@ -63,18 +70,17 @@ describe('PlayerStatsPage()', () => {
   })
 
   it('shows the activity stored on the player, within the last year only', () => {
-    const recent = parse(`${render()}`).querySelector(
-      `[title="2 games on ${format(new Date(recentDay), 'MMM d, yyyy')}"]`,
-    )
-    expect(recent).not.toBeNull()
+    const root = render()
 
-    expect(
-      render().querySelector(`[title="9 games on ${format(new Date(oldDay), 'MMM d, yyyy')}"]`),
-    ).toBeNull()
+    expect(root.querySelector(cellTitle(recentDate, 2))).not.toBeNull()
+    // the heatmap covers a year, and that day sits outside of it
+    expect(root.querySelector(cellTitle(oldDate, 9))).toBeNull()
   })
 
   it('falls back to an empty heatmap for a player with no stored activity', () => {
     const root = render({ stats: { totalGames: 0, gamesByClass: {} } as PlayerPageData['stats'] })
-    expect(root.querySelectorAll('.player-stats-section').length).toBe(1)
+
+    // the heatmap is still rendered, just with nothing counted on any day
+    expect(root.querySelector(cellTitle(recentDate, 0))).not.toBeNull()
   })
 })

@@ -27,6 +27,7 @@ export async function updatePlayerRecords(
           [`stats.records.${game.gamemode}`]: mergePlayerRecords(
             before.stats.records?.[game.gamemode],
             playerLog,
+            'earlierGame',
           ),
         },
       }))

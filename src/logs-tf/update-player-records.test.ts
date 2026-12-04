@@ -83,4 +83,43 @@ describe('updatePlayerRecords()', () => {
 
     expect(mockUpdate.mock.calls.map(([steamId]) => steamId)).toEqual([played])
   })
+
+  it('keeps the record on the earlier game when logs arrive out of order', async () => {
+    // game 41's log is folded after game 42's, which was rate limited and retried
+    mockFindOne.mockResolvedValue({
+      number: 41 as GameNumber,
+      gamemode: Gamemode.sixes,
+      slots: [{ player: played }],
+    })
+
+    const storedRecord = (gameNumber: number) => ({
+      stats: {
+        totalGames: 9,
+        gamesByClass: {},
+        records: {
+          [Gamemode.sixes]: { kills: { value: 20, gameNumber: gameNumber as GameNumber } },
+        },
+      },
+    })
+
+    await updatePlayerRecords(41 as GameNumber, log({ kills: 20, deaths: 10 }))
+    const lateFold = mockUpdate.mock.calls[0]![1]({ ...storedRecord(42), steamId: played } as never)
+    expect(lateFold).toEqual({
+      $set: {
+        [`stats.records.${Gamemode.sixes}`]: expect.objectContaining({
+          kills: { value: 20, gameNumber: 41 },
+        }),
+      },
+    })
+
+    await updatePlayerRecords(41 as GameNumber, log({ kills: 20, deaths: 10 }))
+    const earlyFold = mockUpdate.mock.calls[1]![1]({ ...storedRecord(5), steamId: played } as never)
+    expect(earlyFold).toEqual({
+      $set: {
+        [`stats.records.${Gamemode.sixes}`]: expect.objectContaining({
+          kills: { value: 20, gameNumber: 5 },
+        }),
+      },
+    })
+  })
 })

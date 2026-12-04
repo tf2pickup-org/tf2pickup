@@ -33,7 +33,9 @@ async function backfillActivity() {
     }
   }
 
-  // one game launch counts per slot, substitutes included, keyed by the day the game was created
+  // one game launch counts per slot, keyed by the day the game was created. Only the players
+  // occupying slots now can be counted: a game's earlier, replaced players are not kept anywhere,
+  // so a player replaced before this migration gets no launch for that game.
   const launches = collections.games.aggregate<{ player: SteamId64; day: string; count: number }>([
     { $match: { 'events.0.at': { $gte: since } } },
     {
@@ -62,7 +64,9 @@ async function backfillActivity() {
     writes.push({
       updateOne: {
         filter: { steamId: launch.player },
-        update: { $inc: { [`stats.activity.${launch.day}`]: launch.count } },
+        // a migration is rerun from scratch when it fails halfway through, so the grouped total
+        // is written, never added to whatever an earlier attempt left behind
+        update: { $set: { [`stats.activity.${launch.day}`]: launch.count } },
       },
     })
     games += launch.count
@@ -109,8 +113,7 @@ async function backfillRecords() {
         const perGamemode = best.get(steamId) ?? new Map<Gamemode, PlayerRecords>()
         perGamemode.set(
           gamemode,
-          // logs are folded in oldest first, so a tie keeps the earlier game
-          mergePlayerRecords(perGamemode.get(gamemode), records),
+          mergePlayerRecords(perGamemode.get(gamemode), records, 'earlierGame'),
         )
         best.set(steamId, perGamemode)
       }
