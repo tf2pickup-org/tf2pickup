@@ -7,7 +7,12 @@ export function playerToDto(player: PlayerModel) {
     joinedAt: player.joinedAt.toISOString(),
     avatar: player.avatar,
     roles: player.roles,
-    stats: player.stats,
+    // only the counters the API has always exposed; records and activity are stored for the
+    // profile page and would bloat every response
+    stats: {
+      totalGames: player.stats.totalGames,
+      gamesByClass: player.stats.gamesByClass,
+    },
     etf2lProfileId: player.etf2lProfile?.id ?? null,
     twitchTvProfileUrl: player.twitchTvProfile
       ? `https://www.twitch.tv/${player.twitchTvProfile.login}`

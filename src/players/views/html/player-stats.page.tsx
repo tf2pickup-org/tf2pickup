@@ -1,11 +1,10 @@
-import { startOfWeek, subYears } from 'date-fns'
+import { format, startOfWeek, subYears } from 'date-fns'
 import { gamemodeConfigs } from '../../../gamemodes/configs'
 import { ActivityHeatmap } from '../../../html/components/activity-heatmap'
 import { GameClassIcon } from '../../../html/components/game-class-icon'
+import type { PlayerRecord, PlayerRecords } from '../../../database/models/player.model'
 import { Gamemode } from '../../../shared/types/gamemode'
 import { Tf2ClassName } from '../../../shared/types/tf2-class-name'
-import { getGameLaunchesPerDay } from '../../../statistics/get-game-launches-per-day'
-import { playerRecords, type GameRecord, type PlayerRecords } from '../../player-records'
 import { PlayerProfileLayout } from './player-profile-layout'
 import type { PlayerPageData } from './player.page'
 
@@ -22,7 +21,7 @@ const recordLabels: Record<keyof PlayerRecords, string> = {
   ubers: 'Most ubers',
 }
 
-export async function PlayerStatsPage(props: {
+export function PlayerStatsPage(props: {
   player: PlayerPageData
   gamemode?: Gamemode | undefined
 }) {
@@ -35,7 +34,8 @@ export async function PlayerStatsPage(props: {
     .filter(({ count }) => count > 0)
   const gamemode = props.gamemode ?? gamesPlayed.toSorted((a, b) => b.count - a.count)[0]?.gamemode
   const since = startOfWeek(subYears(new Date(), 1))
-  const launches = await getGameLaunchesPerDay(since, player.steamId)
+  const sinceDay = format(since, 'yyyy-MM-dd')
+  const launches = Object.entries(player.stats.activity ?? {}).filter(([day]) => day >= sinceDay)
 
   return (
     <PlayerProfileLayout player={player} tab="Stats">
@@ -44,10 +44,7 @@ export async function PlayerStatsPage(props: {
         <div class="player-stats-columns">
           <div class="player-stats-card">
             <h3>Activity</h3>
-            <ActivityHeatmap
-              counts={new Map(launches.map(({ day, count }) => [day, count]))}
-              since={since}
-            />
+            <ActivityHeatmap counts={new Map(launches)} since={since} />
           </div>
 
           <div class="player-stats-card">
@@ -89,10 +86,10 @@ export async function PlayerStatsPage(props: {
   )
 }
 
-async function GamemodeStats(props: { player: PlayerPageData; gamemode: Gamemode }) {
+function GamemodeStats(props: { player: PlayerPageData; gamemode: Gamemode }) {
   const classes = gamemodeConfigs[props.gamemode].classes.map(({ name }) => name)
   const gamesByClass = props.player.stats.gamesByClass[props.gamemode] ?? {}
-  const records = await playerRecords(props.player.steamId, props.gamemode)
+  const records = props.player.stats.records?.[props.gamemode] ?? {}
   const shownRecords = (Object.keys(recordLabels) as (keyof PlayerRecords)[]).filter(
     key =>
       classes.includes(Tf2ClassName.medic) ||
@@ -148,7 +145,7 @@ function StatTile(props: { safeLabel: JSX.Element; value: string; href?: string 
 
 function RecordTile(props: {
   label: string
-  record: (GameRecord & { kills?: number; deaths?: number }) | undefined
+  record: (PlayerRecord & { kills?: number; deaths?: number }) | undefined
 }) {
   const { record } = props
   if (!record) {
