@@ -4,6 +4,10 @@
     bottom: 48px;
     left: 50%;
     transform: translate(-50%, 0);
+    /* an auto width here would be capped at the space right of center, one word per line on a
+       phone */
+    width: max-content;
+    max-width: calc(100vw - 32px);
 
     border-radius: 8px;
     background-color: var(--color-zinc-950);
@@ -14,5 +18,10 @@
     font-weight: 500;
 
     padding: 32px 42px;
+
+    @media (width < theme(--breakpoint-sm)) {
+      padding: 16px 20px;
+      font-size: 18px;
+    }
   }
 }
