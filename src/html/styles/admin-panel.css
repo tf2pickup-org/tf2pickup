@@ -31,14 +31,7 @@
     }
   }
 
-  .admin-panel-body {
-    min-width: 0;
-    padding: 22px;
-    border: 1px solid var(--color-zinc-800);
-    border-radius: 8px;
-    background: var(--color-zinc-900);
-    color: #c7c4c7;
-
+  :is(.admin-panel-body, .admin-panel-set) {
     input[type='text'],
     input[type='number'],
     input[type='url'],
@@ -55,6 +48,15 @@
       border: 1px solid var(--color-zinc-700);
       background-color: var(--color-zinc-950);
     }
+  }
+
+  .admin-panel-body {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid var(--color-zinc-800);
+    border-radius: 8px;
+    background: var(--color-zinc-900);
+    color: #c7c4c7;
 
     .button {
       min-height: 39px;

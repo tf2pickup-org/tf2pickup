@@ -83,6 +83,8 @@
 
   html {
     scroll-behavior: smooth;
+    color-scheme: dark;
+    accent-color: var(--color-crimson-600);
   }
 }
 
@@ -137,6 +139,7 @@
   input[type='text'],
   input[type='number'],
   input[type='url'],
+  input[type='datetime-local'],
   select,
   textarea {
     background-color: var(--color-zinc-850);
