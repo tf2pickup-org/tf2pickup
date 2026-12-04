@@ -68,7 +68,7 @@ function CaptainVolunteers(props: PoolProps) {
       />
       <IconCrown size={20} class="shrink-0" />
       <span class="shrink-0 leading-6 font-bold">Captain {volunteers.length}/2</span>
-      <div class="flex h-12 min-w-0 flex-1 scrollbar-thin gap-2 overflow-x-auto pt-3">
+      <div class="flex h-12 min-w-0 flex-1 scrollbar-thin items-start gap-2 overflow-x-auto pt-3">
         {volunteers.map(member => (
           <a
             href={`/players/${member.player.steamId}`}
