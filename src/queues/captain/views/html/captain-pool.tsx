@@ -57,7 +57,7 @@ function CaptainVolunteers(props: PoolProps) {
   return (
     <section
       id="captain-volunteers"
-      class="flex min-h-11 flex-wrap items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 p-3"
+      class="flex min-h-11 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 p-3"
       aria-label="Captain volunteers"
     >
       <VolunteerToggle
@@ -66,20 +66,23 @@ function CaptainVolunteers(props: PoolProps) {
         actor={actor}
         nextGame={isNextGame(view)}
       />
-      <IconCrown size={20} />
-      <span class="font-bold">Captain {volunteers.length}/2</span>
-      {volunteers.map(member => (
-        <a
-          href={`/players/${member.player.steamId}`}
-          class={[
-            'rounded-sm px-2 py-0.5 text-zinc-300',
-            member.player.steamId === actor?.steamId ? 'bg-zinc-700' : 'bg-zinc-800',
-          ]}
-          safe
-        >
-          {member.player.name}
-        </a>
-      ))}
+      <IconCrown size={20} class="shrink-0" />
+      <span class="shrink-0 leading-6 font-bold">Captain {volunteers.length}/2</span>
+      <div class="flex min-w-0 scrollbar-none gap-2 overflow-x-auto">
+        {volunteers.map(member => (
+          <a
+            href={`/players/${member.player.steamId}`}
+            class={[
+              'max-w-full shrink-0 truncate rounded-sm px-2 py-0.5 leading-5 text-zinc-300 focus-visible:-outline-offset-2',
+              member.player.steamId === actor?.steamId ? 'bg-zinc-700' : 'bg-zinc-800',
+            ]}
+            title={member.player.name}
+            safe
+          >
+            {member.player.name}
+          </a>
+        ))}
+      </div>
     </section>
   )
 }
@@ -172,7 +175,7 @@ function RoleColumn(props: {
       )}
       <ul class="flex flex-col gap-0.5">
         {members.length === 0 ? (
-          <li class="flex h-8 items-center justify-center rounded-lg border border-dashed border-zinc-800 text-zinc-500">
+          <li class="flex h-8 items-center justify-center rounded-lg border border-dashed border-zinc-800 text-zinc-500 max-lg:min-h-10">
             No one yet
           </li>
         ) : (
