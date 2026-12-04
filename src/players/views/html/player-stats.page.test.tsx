@@ -1,6 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'node-html-parser'
-import { format, subDays, subYears } from 'date-fns'
 import { PlayerStatsPage } from './player-stats.page'
 import type { PlayerPageData } from './player.page'
 import { Gamemode } from '../../../shared/types/gamemode'
@@ -11,14 +10,9 @@ vi.mock('./player-profile-layout', () => ({
 }))
 
 const steamId = '76561198000000001' as SteamId64
-// local dates, since both the stored day keys and the heatmap cells are local calendar days
-const recentDate = subDays(new Date(), 3)
-const oldDate = subYears(new Date(), 2)
-const recentDay = format(recentDate, 'yyyy-MM-dd')
-const oldDay = format(oldDate, 'yyyy-MM-dd')
 
-function cellTitle(day: Date, games: number) {
-  return `[title="${games} ${games === 1 ? 'game' : 'games'} on ${format(day, 'MMM d, yyyy')}"]`
+function cell(title: string) {
+  return `[title="${title}"]`
 }
 
 function player(overrides: Partial<PlayerPageData> = {}): PlayerPageData {
@@ -37,7 +31,7 @@ function player(overrides: Partial<PlayerPageData> = {}): PlayerPageData {
           kd: { value: Infinity, gameNumber: 7, kills: 20, deaths: 0 },
         },
       },
-      activity: { [recentDay]: 2, [oldDay]: 9 },
+      activity: { '2026-12-02': 2, '2024-12-05': 9 },
     },
     ...overrides,
   } as PlayerPageData
@@ -48,6 +42,16 @@ function render(overrides: Partial<PlayerPageData> = {}) {
 }
 
 describe('PlayerStatsPage()', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // a local date, since both the stored day keys and the heatmap cells are local calendar days
+    vi.setSystemTime(new Date(2026, 11, 5, 12))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('shows the records stored on the player, linking to the game that set them', () => {
     const root = render()
 
@@ -72,15 +76,19 @@ describe('PlayerStatsPage()', () => {
   it('shows the activity stored on the player, within the last year only', () => {
     const root = render()
 
-    expect(root.querySelector(cellTitle(recentDate, 2))).not.toBeNull()
-    // the heatmap covers a year, and that day sits outside of it
-    expect(root.querySelector(cellTitle(oldDate, 9))).toBeNull()
+    // the nine-game day lies outside of the heatmap's year, so it neither shows nor scales the rest
+    expect(root.querySelector(cell('9 games on Dec 5, 2024'))).toBeNull()
+    expect(root.querySelector(cell('2 games on Dec 2, 2026'))!.getAttribute('data-activity')).toBe(
+      '4',
+    )
+    expect(root.querySelector(cell('0 games on Dec 3, 2026'))).not.toBeNull()
   })
 
   it('falls back to an empty heatmap for a player with no stored activity', () => {
     const root = render({ stats: { totalGames: 0, gamesByClass: {} } as PlayerPageData['stats'] })
 
-    // the heatmap is still rendered, just with nothing counted on any day
-    expect(root.querySelector(cellTitle(recentDate, 0))).not.toBeNull()
+    const day = root.querySelector(cell('0 games on Dec 2, 2026'))
+    expect(day).not.toBeNull()
+    expect(day!.getAttribute('data-activity')).toBeUndefined()
   })
 })

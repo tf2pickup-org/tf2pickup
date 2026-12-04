@@ -4,6 +4,7 @@ import type { AnyBulkWriteOperation, StrictUpdateFilter } from 'mongodb'
 import { collections } from '../database/collections'
 import { logger } from '../logger'
 import { recordsFromLog } from '../logs-tf/records-from-log'
+import { GameEventType } from '../database/models/game-event.model'
 import type { LogsTfLogModel } from '../database/models/logs-tf-log.model'
 import type { PlayerModel, PlayerRecords } from '../database/models/player.model'
 import { mergePlayerRecords } from '../players/merge-player-records'
@@ -33,14 +34,14 @@ async function backfillActivity() {
     }
   }
 
-  // one game launch counts per slot, keyed by the day the game was created. Only the players
-  // occupying slots now can be counted: a game's earlier, replaced players are not kept anywhere,
-  // so a player replaced before this migration gets no launch for that game.
+  // one game launch counts per player taking part in the game, keyed by the day the game was
+  // created. The participants are the current slots plus everyone a replacement event names, as a
+  // set, so a player who was replaced or came back is counted once. Only a player whose history was
+  // anonymized by a delete cannot be counted.
   const launches = collections.games.aggregate<{ player: SteamId64; day: string; count: number }>([
     { $match: { 'events.0.at': { $gte: since } } },
     {
       $project: {
-        slots: 1,
         day: {
           $dateToString: {
             format: '%Y-%m-%d',
@@ -48,10 +49,25 @@ async function backfillActivity() {
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           },
         },
+        replacements: {
+          $filter: {
+            input: '$events',
+            cond: { $eq: ['$$this.event', GameEventType.playerReplaced] },
+          },
+        },
+        slots: 1,
       },
     },
-    { $unwind: '$slots' },
-    { $group: { _id: { player: '$slots.player', day: '$day' }, count: { $sum: 1 } } },
+    {
+      $project: {
+        day: 1,
+        player: {
+          $setUnion: ['$slots.player', '$replacements.replacee', '$replacements.replacement'],
+        },
+      },
+    },
+    { $unwind: '$player' },
+    { $group: { _id: { player: '$player', day: '$day' }, count: { $sum: 1 } } },
     { $project: { _id: 0, player: '$_id.player', day: '$_id.day', count: 1 } },
   ])
 

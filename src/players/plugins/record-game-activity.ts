@@ -1,6 +1,7 @@
 import fp from 'fastify-plugin'
 import { format } from 'date-fns'
 import { collections } from '../../database/collections'
+import { GameEventType } from '../../database/models/game-event.model'
 import type { GameModel } from '../../database/models/game.model'
 import { events } from '../../events'
 import type { SteamId64 } from '../../shared/types/steam-id-64'
@@ -38,6 +39,16 @@ export default fp(
       safe(async ({ game, replacee, replacement }) => {
         // a player taking back their own slot did not launch another game
         if (replacee === replacement) {
+          return
+        }
+        // the event being handled names the replacement once; any other mention means they
+        // already took part in this game (got replaced and came back, or substituted before)
+        const mentions = game.events.filter(
+          e =>
+            e.event === GameEventType.playerReplaced &&
+            (e.replacee === replacement || e.replacement === replacement),
+        )
+        if (mentions.length > 1) {
           return
         }
         await countLaunch(launchDay(game), replacement)

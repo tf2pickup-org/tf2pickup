@@ -66,12 +66,30 @@ describe('record game activity', () => {
     )
   })
 
-  it('counts the launch for a substitute taking a slot', async () => {
+  function replaced(replacee: SteamId64, replacement: SteamId64) {
+    return { at: launchDay, event: 'player replaced', replacee, replacement, gameClass: 'scout' }
+  }
+
+  // emits game:playerReplaced the way the game lifecycle does: the game carries the event already
+  async function replace(
+    history: ReturnType<typeof replaced>[],
+    replacee: SteamId64,
+    by: SteamId64,
+  ) {
+    history.push(replaced(replacee, by))
     await handler('game:playerReplaced')({
-      game: game(),
-      replacee: player2,
-      replacement,
+      game: game({ events: [{ at: launchDay, event: 'created' }, ...history] } as never),
+      replacee,
+      replacement: by,
     } as never)
+  }
+
+  function launchesOf(steamId: SteamId64) {
+    return mockUpdateOne.mock.calls.filter(([filter]) => filter.steamId === steamId).length
+  }
+
+  it('counts the launch for a substitute taking a slot', async () => {
+    await replace([], player2, replacement)
 
     expect(mockUpdateOne).toHaveBeenCalledTimes(1)
     expect(mockUpdateOne).toHaveBeenCalledWith(
@@ -82,12 +100,30 @@ describe('record game activity', () => {
   })
 
   it('does not count a second launch when a player takes their own slot back', async () => {
-    await handler('game:playerReplaced')({
-      game: game(),
-      replacee: player2,
-      replacement: player2,
-    } as never)
+    await replace([], player2, player2)
 
     expect(mockUpdateOne).not.toHaveBeenCalled()
+  })
+
+  it('counts a player who was replaced and came back once', async () => {
+    const history: ReturnType<typeof replaced>[] = []
+    await handler('game:created')({ game: game() } as never)
+    await replace(history, player1, replacement)
+    await replace(history, replacement, player1)
+
+    expect(launchesOf(player1)).toBe(1)
+    expect(launchesOf(replacement)).toBe(1)
+  })
+
+  it('counts a substitute who was replaced and substituted into another slot once', async () => {
+    const history: ReturnType<typeof replaced>[] = []
+    await handler('game:created')({ game: game() } as never)
+    await replace(history, player1, replacement)
+    await replace(history, replacement, player1)
+    await replace(history, player2, replacement)
+
+    expect(launchesOf(replacement)).toBe(1)
+    expect(launchesOf(player1)).toBe(1)
+    expect(launchesOf(player2)).toBe(1)
   })
 })

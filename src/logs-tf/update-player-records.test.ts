@@ -4,7 +4,7 @@ import type { GameNumber } from '../database/models/game.model'
 import type { LogsTfLogData } from '../database/models/logs-tf-log.model'
 import type { PlayerModel } from '../database/models/player.model'
 import { Gamemode } from '../shared/types/gamemode'
-import type { SteamId64 } from '../shared/types/steam-id-64'
+import { deletedUserSteamId, type SteamId64 } from '../shared/types/steam-id-64'
 import { updatePlayerRecords } from './update-player-records'
 
 const mockFindOne = vi.hoisted(() => vi.fn())
@@ -81,6 +81,17 @@ describe('updatePlayerRecords()', () => {
   it('leaves players the log has no stats for alone', async () => {
     await updatePlayerRecords(7 as GameNumber, log({ kills: 1, deaths: 1 }))
 
+    expect(mockUpdate.mock.calls.map(([steamId]) => steamId)).toEqual([played])
+  })
+
+  it('skips the slot of a deleted player and folds the others', async () => {
+    mockFindOne.mockResolvedValue({
+      number: 7 as GameNumber,
+      gamemode: Gamemode.sixes,
+      slots: [{ player: deletedUserSteamId }, { player: played }],
+    })
+
+    await expect(updatePlayerRecords(7 as GameNumber, log({ kills: 5 }))).resolves.toBeUndefined()
     expect(mockUpdate.mock.calls.map(([steamId]) => steamId)).toEqual([played])
   })
 

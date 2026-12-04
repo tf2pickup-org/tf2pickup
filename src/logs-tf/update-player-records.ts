@@ -3,6 +3,7 @@ import { games } from '../games'
 import type { GameNumber } from '../database/models/game.model'
 import type { LogsTfLogData } from '../database/models/logs-tf-log.model'
 import { players } from '../players'
+import { isDeletedUser } from '../shared/types/steam-id-64'
 import { mergePlayerRecords } from '../players/merge-player-records'
 import { recordsFromLog } from './records-from-log'
 
@@ -17,6 +18,9 @@ export async function updatePlayerRecords(
 
   await Promise.all(
     game.slots.map(async slot => {
+      if (isDeletedUser(slot.player)) {
+        return
+      }
       const playerLog = recordsFromLog(game.number, log, new SteamID(slot.player).steam3())
       if (Object.keys(playerLog).length === 0) {
         return
