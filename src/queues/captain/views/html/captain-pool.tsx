@@ -57,7 +57,7 @@ function CaptainVolunteers(props: PoolProps) {
   return (
     <section
       id="captain-volunteers"
-      class="flex min-h-11 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 p-3"
+      class="flex min-h-11 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3"
       aria-label="Captain volunteers"
     >
       <VolunteerToggle
@@ -68,15 +68,14 @@ function CaptainVolunteers(props: PoolProps) {
       />
       <IconCrown size={20} class="shrink-0" />
       <span class="shrink-0 leading-6 font-bold">Captain {volunteers.length}/2</span>
-      <div class="flex min-w-0 scrollbar-none gap-2 overflow-x-auto">
+      <div class="flex h-12 min-w-0 flex-1 scrollbar-thin gap-2 overflow-x-auto pt-3">
         {volunteers.map(member => (
           <a
             href={`/players/${member.player.steamId}`}
             class={[
-              'max-w-full shrink-0 truncate rounded-sm px-2 py-0.5 leading-5 text-zinc-300 focus-visible:-outline-offset-2',
+              'shrink-0 rounded-sm px-2 py-0.5 leading-5 whitespace-nowrap text-zinc-300 focus-visible:-outline-offset-2',
               member.player.steamId === actor?.steamId ? 'bg-zinc-700' : 'bg-zinc-800',
             ]}
-            title={member.player.name}
             safe
           >
             {member.player.name}

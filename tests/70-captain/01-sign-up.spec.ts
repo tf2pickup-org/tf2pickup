@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, queues } from '../fixtures/queues'
 import { defaultQueueSlug } from '../queue-slots'
 
@@ -66,22 +66,26 @@ test.describe('captain sign-up pool @multi-queue', () => {
 
     const volunteers = viewer.getByRole('region', { name: 'Captain volunteers' })
     const chip = volunteers.getByRole('link', { name: 'Polemic' })
-    const poolSize = () =>
-      viewer.locator('#captain-pool').evaluate(pool => {
-        const { width, height } = pool.getBoundingClientRect()
+    const pool = viewer.locator('#captain-pool')
+    const medicRow = role(viewer, 'medic:medic').getByRole('listitem')
+    const size = (element: Locator) =>
+      element.evaluate(node => {
+        const { width, height } = node.getBoundingClientRect()
         return { width, height }
       })
-    const emptySize = await poolSize()
+    const emptySize = await size(pool)
+    const emptyMedicRowSize = await size(medicRow)
 
     await expect(player.getByLabel('Volunteer as captain')).toBeDisabled()
     await toggle(player, 'medic:medic').check()
     await expect(role(viewer, 'medic:medic')).toContainText('Polemic')
-    expect(await poolSize()).toEqual(emptySize)
+    expect(await size(pool)).toEqual(emptySize)
+    expect(await size(medicRow)).toEqual(emptyMedicRowSize)
 
     await player.getByLabel('Volunteer as captain').check()
     await expect(chip).toBeVisible()
     await expect(viewer.getByText('Captains 1/2')).toBeVisible()
-    expect(await poolSize()).toEqual(emptySize)
+    expect(await size(pool)).toEqual(emptySize)
 
     await toggle(player, 'medic:medic').uncheck()
     await expect(viewer.getByText('Captains 0/2')).toBeVisible()
