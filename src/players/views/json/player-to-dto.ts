@@ -1,6 +1,18 @@
 import type { PlayerModel } from '../../../database/models/player.model'
+import type { playerDtoProjection } from './player-dto-projection'
 
-export function playerToDto(player: PlayerModel) {
+type ProjectedField = keyof typeof playerDtoProjection
+type ProjectedStat = ProjectedField extends infer F
+  ? F extends `stats.${infer K}`
+    ? K
+    : never
+  : never
+
+export function playerToDto(
+  player: Pick<PlayerModel, Exclude<ProjectedField, `${string}.${string}`>> & {
+    stats: Pick<PlayerModel['stats'], ProjectedStat & keyof PlayerModel['stats']>
+  },
+) {
   return {
     steamId: player.steamId,
     name: player.name,

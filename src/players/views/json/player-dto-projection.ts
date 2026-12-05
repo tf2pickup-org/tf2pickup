@@ -1,4 +1,7 @@
-// the player fields playerToDto reads, so API queries skip the stored records and activity
+import type { PlayerModel } from '../../../database/models/player.model'
+
+// the player fields playerToDto reads, so API queries skip the stored records and activity;
+// playerToDto takes its input type from these keys, so dropping one it needs stops compiling
 export const playerDtoProjection = {
   steamId: 1,
   name: 1,
@@ -7,7 +10,7 @@ export const playerDtoProjection = {
   roles: 1,
   'stats.totalGames': 1,
   'stats.gamesByClass': 1,
-  'etf2lProfile.id': 1,
-  'twitchTvProfile.login': 1,
+  etf2lProfile: 1,
+  twitchTvProfile: 1,
   activeGame: 1,
-} as const
+} as const satisfies Partial<Record<keyof PlayerModel | `stats.${keyof PlayerModel['stats']}`, 1>>

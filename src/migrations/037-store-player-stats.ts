@@ -94,7 +94,7 @@ async function backfillActivity() {
   }
 
   await flush()
-  logger.info(`backfilled game activity of ${launchCount} player launches`)
+  logger.info(`computed ${launchCount} historical player launches for the game activity backfill`)
 }
 
 async function backfillRecords() {
