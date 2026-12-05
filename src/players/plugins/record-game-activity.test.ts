@@ -134,4 +134,29 @@ describe('record game activity', () => {
 
     expect(launchesOf(player1)).toBe(1)
   })
+
+  it('counts a player who already holds a slot and substitutes into another once', async () => {
+    await handler('game:created')({
+      game: game({
+        slots: [
+          { id: 'red-scout-1', player: player1 },
+          { id: 'blu-scout-1', player: player2 },
+        ],
+      } as never),
+    } as never)
+    await handler('game:playerReplaced')({
+      game: game({
+        events: [{ at: launchDay, event: 'created' }, replaced(player2, player1)],
+        slots: [
+          { id: 'red-scout-1', player: player1 },
+          { id: 'blu-scout-1', player: player1 },
+        ],
+      } as never),
+      replacee: player2,
+      replacement: player1,
+      slotId: 'blu-scout-1',
+    } as never)
+
+    expect(launchesOf(player1)).toBe(1)
+  })
 })

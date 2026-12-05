@@ -38,9 +38,13 @@ export default fp(
 
     events.on(
       'game:playerReplaced',
-      safe(async ({ game, replacee, replacement }) => {
+      safe(async ({ game, replacee, replacement, slotId }) => {
         // a player taking back their own slot did not launch another game
         if (replacee === replacement) {
+          return
+        }
+        // a player already holding another slot of this game was counted when it was created
+        if (game.slots.some(slot => slot.id !== slotId && slot.player === replacement)) {
           return
         }
         // the event being handled names the replacement once; any other mention means they
