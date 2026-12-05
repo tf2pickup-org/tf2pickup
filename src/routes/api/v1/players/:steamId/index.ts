@@ -4,6 +4,7 @@ import { steamId64 } from '../../../../../shared/schemas/steam-id-64'
 import { collections } from '../../../../../database/collections'
 import { errors } from '../../../../../errors'
 import { playerToDto } from '../../../../../players/views/json/player-to-dto'
+import { playerDtoProjection } from '../../../../../players/views/json/player-dto-projection'
 
 // eslint-disable-next-line @typescript-eslint/require-await
 export default routes(async app => {
@@ -15,7 +16,10 @@ export default routes(async app => {
       },
     },
     async (request, reply) => {
-      const player = await collections.players.findOne({ steamId: request.params.steamId })
+      const player = await collections.players.findOne(
+        { steamId: request.params.steamId },
+        { projection: playerDtoProjection },
+      )
       if (!player) {
         throw errors.notFound('Player not found')
       }

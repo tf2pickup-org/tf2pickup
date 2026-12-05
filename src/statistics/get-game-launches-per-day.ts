@@ -1,5 +1,4 @@
 import { collections } from '../database/collections'
-import type { SteamId64 } from '../shared/types/steam-id-64'
 
 export interface GameLaunchesPerDay {
   day: string
@@ -8,16 +7,14 @@ export interface GameLaunchesPerDay {
 
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-export async function getGameLaunchesPerDay(
-  since?: Date,
-  player?: SteamId64,
-): Promise<GameLaunchesPerDay[]> {
+// Instance-wide game launches per day, for the global activity heatmap. A single player's
+// activity is stored on their own document (see stats.activity) and needs no aggregation.
+export async function getGameLaunchesPerDay(since?: Date): Promise<GameLaunchesPerDay[]> {
   return await collections.games
     .aggregate<GameLaunchesPerDay>([
       {
         $match: {
           ...(since !== undefined && { 'events.0.at': { $gte: since } }),
-          ...(player !== undefined && { 'slots.player': player }),
         },
       },
       {

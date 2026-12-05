@@ -8,7 +8,12 @@ import { errors } from '../errors'
 
 type PlayerUpdateFactory = (before: PlayerModel) => StrictUpdateFilter<PlayerModel>
 
-const historyProjection = { eloHistory: 0, skillHistory: 0, nameHistory: 0 } as const
+const historyProjection = {
+  eloHistory: 0,
+  skillHistory: 0,
+  nameHistory: 0,
+  'stats.activity': 0,
+} as const
 
 export async function update(
   steamId: SteamId64,

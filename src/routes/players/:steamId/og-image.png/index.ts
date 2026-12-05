@@ -21,7 +21,8 @@ export default routes(async app => {
         'joinedAt',
         'avatar',
         'roles',
-        'stats',
+        'stats.totalGames',
+        'stats.gamesByClass',
       ])
 
       try {

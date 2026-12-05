@@ -45,9 +45,39 @@ export interface Etf2lProfile {
 // Per-class counts/values within a single gamemode.
 export type ClassCount = Partial<Record<Tf2ClassName, number>>
 
+// A player's best single-game result, pointing at the game it was set in.
+// K/D is infinite when the player died zero times; kills then break the tie.
+export interface PlayerRecord {
+  value: number
+  gameNumber: GameNumber
+}
+
+export interface PlayerKdRecord extends PlayerRecord {
+  kills: number
+  deaths: number
+}
+
+// Best single-game results in one gamemode, taken from parsed logs.tf logs. They are merged in
+// as every log arrives so that the profile stats tab doesn't have to re-read the player's whole
+// log history on every view.
+export interface PlayerRecords {
+  kills?: PlayerRecord
+  dpm?: PlayerRecord
+  damage?: PlayerRecord
+  kd?: PlayerKdRecord
+  deaths?: PlayerRecord
+  healing?: PlayerRecord
+  hpm?: PlayerRecord
+  ubers?: PlayerRecord
+}
+
 export interface PlayerStats {
   totalGames: number
   gamesByClass: Partial<Record<Gamemode, ClassCount>>
+  records?: Partial<Record<Gamemode, PlayerRecords>>
+  // Games launched per calendar day (yyyy-MM-dd in the instance's timezone), driving the
+  // activity heatmap on the profile. One entry per day the player played, so it stays small.
+  activity?: Record<string, number>
 }
 
 // A single gamemode's class→skill map.
