@@ -33,7 +33,10 @@ function game(overrides: Partial<GameModel> = {}): GameModel {
   return {
     number: 7 as GameNumber,
     events: [{ at: launchDay, event: 'created' }],
-    slots: [{ player: player1 }, { player: player2 }],
+    slots: [
+      { id: 'red-scout-1', player: player1 },
+      { id: 'blu-scout-1', player: player2 },
+    ],
     ...overrides,
   } as unknown as GameModel
 }
@@ -70,17 +73,24 @@ describe('record game activity', () => {
     return { at: launchDay, event: 'player replaced', replacee, replacement, gameClass: 'scout' }
   }
 
-  // emits game:playerReplaced the way the game lifecycle does: the game carries the event already
-  async function replace(
-    history: ReturnType<typeof replaced>[],
-    replacee: SteamId64,
-    by: SteamId64,
-  ) {
-    history.push(replaced(replacee, by))
+  // a game as it is created, then changed the way src/games/lifecycle/replace.ts changes it
+  async function launch(slots = game().slots) {
+    const match = game({ slots: slots.map(slot => ({ ...slot })) })
+    await handler('game:created')({ game: match } as never)
+    return match
+  }
+
+  // emits game:playerReplaced the way the game lifecycle does: the game is the updated one, with
+  // the replacement already in the slot they took and the replacement already recorded
+  async function replace(match: GameModel, replacee: SteamId64, by: SteamId64) {
+    const slot = match.slots.find(s => s.player === replacee)!
+    slot.player = by
+    match.events.push(replaced(replacee, by) as never)
     await handler('game:playerReplaced')({
-      game: game({ events: [{ at: launchDay, event: 'created' }, ...history] } as never),
+      game: structuredClone(match),
       replacee,
       replacement: by,
+      slotId: slot.id,
     } as never)
   }
 
@@ -88,8 +98,10 @@ describe('record game activity', () => {
     return mockUpdateOne.mock.calls.filter(([filter]) => filter.steamId === steamId).length
   }
 
-  it('counts the launch for a substitute taking a slot', async () => {
-    await replace([], player2, replacement)
+  it('counts the launch for a first-time substitute taking a slot', async () => {
+    const match = await launch()
+    vi.mocked(mockUpdateOne).mockClear()
+    await replace(match, player2, replacement)
 
     expect(mockUpdateOne).toHaveBeenCalledTimes(1)
     expect(mockUpdateOne).toHaveBeenCalledWith(
@@ -100,27 +112,26 @@ describe('record game activity', () => {
   })
 
   it('does not count a second launch when a player takes their own slot back', async () => {
-    await replace([], player2, player2)
+    const match = await launch()
+    await replace(match, player2, player2)
 
-    expect(mockUpdateOne).not.toHaveBeenCalled()
+    expect(launchesOf(player2)).toBe(1)
   })
 
   it('counts a player who was replaced and came back once', async () => {
-    const history: ReturnType<typeof replaced>[] = []
-    await handler('game:created')({ game: game() } as never)
-    await replace(history, player1, replacement)
-    await replace(history, replacement, player1)
+    const match = await launch()
+    await replace(match, player1, replacement)
+    await replace(match, replacement, player1)
 
     expect(launchesOf(player1)).toBe(1)
     expect(launchesOf(replacement)).toBe(1)
   })
 
   it('counts a substitute who was replaced and substituted into another slot once', async () => {
-    const history: ReturnType<typeof replaced>[] = []
-    await handler('game:created')({ game: game() } as never)
-    await replace(history, player1, replacement)
-    await replace(history, replacement, player1)
-    await replace(history, player2, replacement)
+    const match = await launch()
+    await replace(match, player1, replacement)
+    await replace(match, replacement, player1)
+    await replace(match, player2, replacement)
 
     expect(launchesOf(replacement)).toBe(1)
     expect(launchesOf(player1)).toBe(1)
@@ -128,34 +139,18 @@ describe('record game activity', () => {
   })
 
   it('counts a player occupying two slots of the created game once', async () => {
-    await handler('game:created')({
-      game: game({ slots: [{ player: player1 }, { player: player1 }] } as never),
-    } as never)
+    await launch([
+      { id: 'red-scout-1', player: player1 },
+      { id: 'blu-scout-1', player: player1 },
+    ] as GameModel['slots'])
 
     expect(launchesOf(player1)).toBe(1)
   })
 
   it('counts a player who already holds a slot and substitutes into another once', async () => {
-    await handler('game:created')({
-      game: game({
-        slots: [
-          { id: 'red-scout-1', player: player1 },
-          { id: 'blu-scout-1', player: player2 },
-        ],
-      } as never),
-    } as never)
-    await handler('game:playerReplaced')({
-      game: game({
-        events: [{ at: launchDay, event: 'created' }, replaced(player2, player1)],
-        slots: [
-          { id: 'red-scout-1', player: player1 },
-          { id: 'blu-scout-1', player: player1 },
-        ],
-      } as never),
-      replacee: player2,
-      replacement: player1,
-      slotId: 'blu-scout-1',
-    } as never)
+    const match = await launch()
+    // player2 leaves; player1, still playing red scout, takes the open blu scout slot too
+    await replace(match, player2, player1)
 
     expect(launchesOf(player1)).toBe(1)
   })
