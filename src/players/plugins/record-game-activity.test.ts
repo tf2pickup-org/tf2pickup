@@ -126,4 +126,12 @@ describe('record game activity', () => {
     expect(launchesOf(player1)).toBe(1)
     expect(launchesOf(player2)).toBe(1)
   })
+
+  it('counts a player occupying two slots of the created game once', async () => {
+    await handler('game:created')({
+      game: game({ slots: [{ player: player1 }, { player: player1 }] } as never),
+    } as never)
+
+    expect(launchesOf(player1)).toBe(1)
+  })
 })

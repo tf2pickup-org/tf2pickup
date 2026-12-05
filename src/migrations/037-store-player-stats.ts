@@ -126,6 +126,9 @@ async function backfillRecords() {
         }
 
         const records = recordsFromLog(gameNumber, data, playerKey)
+        if (Object.keys(records).length === 0) {
+          continue
+        }
         const perGamemode = best.get(steamId) ?? new Map<Gamemode, PlayerRecords>()
         perGamemode.set(
           gamemode,

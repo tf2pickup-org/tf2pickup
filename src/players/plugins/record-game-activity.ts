@@ -30,7 +30,9 @@ export default fp(
       'game:created',
       safe(async ({ game }) => {
         const day = launchDay(game)
-        await Promise.all(game.slots.map(slot => countLaunch(day, slot.player)))
+        await Promise.all(
+          [...new Set(game.slots.map(slot => slot.player))].map(player => countLaunch(day, player)),
+        )
       }),
     )
 
