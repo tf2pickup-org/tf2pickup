@@ -4,7 +4,7 @@
   "author": "Michał Garapich <garrappachc@gmail.com>",
   "license": "MIT",
   "type": "module",
-  "packageManager": "pnpm@12.25.1",
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "dev": "tsx --watch src/main.ts",
     "dev:seed": "tsx scripts/dev-seed.ts",
