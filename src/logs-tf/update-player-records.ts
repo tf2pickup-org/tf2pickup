@@ -1,6 +1,7 @@
 import SteamID from 'steamid'
 import { collections } from '../database/collections'
 import type { GameNumber } from '../database/models/game.model'
+import type { LogsTfLogData } from '../database/models/logs-tf-log.model'
 import { runningGameStates } from '../games/lifecycle/running-game-states'
 import { players } from '../players'
 import { isDeletedUser } from '../shared/types/steam-id-64'
@@ -12,7 +13,10 @@ import { recordsFromLog } from './records-from-log'
 // that player on every view. Both the log and a final roster have to be there: a log can be
 // uploaded while a TFTrue match is still live and still taking substitutions, so whichever lands
 // last runs the fold. Merging is idempotent, so running it more than once is safe.
-export async function updatePlayerRecords(gameNumber: GameNumber): Promise<void> {
+export async function updatePlayerRecords(
+  gameNumber: GameNumber,
+  fetched?: Pick<LogsTfLogData, 'length' | 'players'>,
+): Promise<void> {
   const game = await collections.games.findOne(
     { number: gameNumber },
     { projection: { number: 1, gamemode: 1, slots: 1, state: 1 } },
@@ -21,11 +25,15 @@ export async function updatePlayerRecords(gameNumber: GameNumber): Promise<void>
     return
   }
 
-  const log = await collections.logsTfLogs.findOne(
-    { gameNumber },
-    { projection: { gameNumber: 1, 'data.length': 1, 'data.players': 1 } },
-  )
-  if (!log) {
+  const data =
+    fetched ??
+    (
+      await collections.logsTfLogs.findOne(
+        { gameNumber },
+        { projection: { gameNumber: 1, 'data.length': 1, 'data.players': 1 } },
+      )
+    )?.data
+  if (!data) {
     return
   }
 
@@ -34,7 +42,7 @@ export async function updatePlayerRecords(gameNumber: GameNumber): Promise<void>
       if (isDeletedUser(slot.player)) {
         return
       }
-      const playerLog = recordsFromLog(game.number, log.data, new SteamID(slot.player).steam3())
+      const playerLog = recordsFromLog(game.number, data, new SteamID(slot.player).steam3())
       if (Object.keys(playerLog).length === 0) {
         return
       }

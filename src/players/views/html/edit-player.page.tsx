@@ -236,7 +236,8 @@ export async function EditPlayerEloPage(props: { steamId: SteamId64; gamemode?: 
     'name',
     'steamId',
     'elo',
-    'stats',
+    'stats.totalGames',
+    'stats.gamesByClass',
     'skill',
   ])
   const gamemodes = await playerGamemodes(player)

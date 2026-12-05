@@ -1,3 +1,4 @@
+import type { Paths } from 'type-fest'
 import type { PlayerModel } from '../../../database/models/player.model'
 
 // the player fields playerToDto reads, so API queries skip the stored records and activity;
@@ -10,7 +11,7 @@ export const playerDtoProjection = {
   roles: 1,
   'stats.totalGames': 1,
   'stats.gamesByClass': 1,
-  etf2lProfile: 1,
-  twitchTvProfile: 1,
+  'etf2lProfile.id': 1,
+  'twitchTvProfile.login': 1,
   activeGame: 1,
-} as const satisfies Partial<Record<keyof PlayerModel | `stats.${keyof PlayerModel['stats']}`, 1>>
+} as const satisfies Partial<Record<Paths<PlayerModel>, 1>>

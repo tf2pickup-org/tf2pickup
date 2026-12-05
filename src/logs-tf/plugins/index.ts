@@ -61,7 +61,7 @@ tasks.register('logsTf:fetchLog', async ({ gameNumber, logId }) => {
     const data = await fetchLog(logId)
     await collections.logsTfLogs.insertOne({ logId, gameNumber, fetchedAt: new Date(), data })
     await reconcileScoreWithLogsTf(gameNumber, data)
-    await updatePlayerRecords(gameNumber)
+    await updatePlayerRecords(gameNumber, data)
   } catch (error) {
     if (error instanceof LogsTfRateLimitError) {
       logger.warn({ gameNumber, logId }, 'logs.tf rate limited, retrying in 5 minutes')

@@ -1,18 +1,8 @@
+import type { PickDeep } from 'type-fest'
 import type { PlayerModel } from '../../../database/models/player.model'
 import type { playerDtoProjection } from './player-dto-projection'
 
-type ProjectedField = keyof typeof playerDtoProjection
-type ProjectedStat = ProjectedField extends infer F
-  ? F extends `stats.${infer K}`
-    ? K
-    : never
-  : never
-
-export function playerToDto(
-  player: Pick<PlayerModel, Exclude<ProjectedField, `${string}.${string}`>> & {
-    stats: Pick<PlayerModel['stats'], ProjectedStat & keyof PlayerModel['stats']>
-  },
-) {
+export function playerToDto(player: PickDeep<PlayerModel, keyof typeof playerDtoProjection>) {
   return {
     steamId: player.steamId,
     name: player.name,
