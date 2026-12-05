@@ -21,6 +21,15 @@ import { runningGameStates } from '../../games/lifecycle/running-game-states'
 export default fp(
   // eslint-disable-next-line @typescript-eslint/require-await
   async () => {
+    events.on(
+      'game:updated',
+      safe(async ({ before, after }) => {
+        if (runningGameStates.includes(before.state) && !runningGameStates.includes(after.state)) {
+          await updatePlayerRecords(after.number)
+        }
+      }),
+    )
+
     if (!environment.LOGS_TF_API_KEY) {
       logger.warn('logs.tf API key is missing, logs.tf integration disabled')
       return
@@ -39,15 +48,6 @@ export default fp(
           gameNumber: after.number,
           logId,
         })
-      }),
-    )
-
-    events.on(
-      'game:updated',
-      safe(async ({ before, after }) => {
-        if (runningGameStates.includes(before.state) && !runningGameStates.includes(after.state)) {
-          await updatePlayerRecords(after.number)
-        }
       }),
     )
   },

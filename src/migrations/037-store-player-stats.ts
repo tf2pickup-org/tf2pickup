@@ -4,6 +4,7 @@ import type { AnyBulkWriteOperation, StrictUpdateFilter } from 'mongodb'
 import { collections } from '../database/collections'
 import { logger } from '../logger'
 import { recordsFromLog } from '../logs-tf/records-from-log'
+import { runningGameStates } from '../games/lifecycle/running-game-states'
 import { GameEventType } from '../database/models/game-event.model'
 import type { LogsTfLogModel } from '../database/models/logs-tf-log.model'
 import type { PlayerModel, PlayerRecords } from '../database/models/player.model'
@@ -107,10 +108,13 @@ async function backfillRecords() {
         await collections.games
           .find(
             { number: { $in: entries.map(({ gameNumber }) => gameNumber) } },
-            { projection: { number: 1, gamemode: 1 } },
+            { projection: { number: 1, gamemode: 1, state: 1 } },
           )
           .toArray()
-      ).map(({ number, gamemode }) => [number, gamemode]),
+      )
+        // a live game's roster can still change; the end-of-match listener folds it once it finishes
+        .filter(({ state }) => !runningGameStates.includes(state))
+        .map(({ number, gamemode }) => [number, gamemode]),
     )
 
     for (const { gameNumber, data } of entries) {

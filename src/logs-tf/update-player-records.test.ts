@@ -4,6 +4,8 @@ import type { LogsTfLogData } from '../database/models/logs-tf-log.model'
 import type { PlayerModel } from '../database/models/player.model'
 import { Gamemode } from '../shared/types/gamemode'
 import { deletedUserSteamId, type SteamId64 } from '../shared/types/steam-id-64'
+import { events } from '../events'
+import plugin from './plugins'
 import { updatePlayerRecords } from './update-player-records'
 
 const mockFindOne = vi.hoisted(() => vi.fn())
@@ -15,6 +17,20 @@ vi.mock('../database/collections', () => ({
 const mockUpdate = vi.hoisted(() => vi.fn())
 vi.mock('../players', () => ({ players: { update: mockUpdate } }))
 
+vi.mock('fastify-plugin', () => ({ default: <T>(fn: T): T => fn }))
+vi.mock('../events', () => ({ events: { on: vi.fn(), emit: vi.fn() } }))
+vi.mock('../utils/safe', () => ({ safe: <T>(fn: T): T => fn }))
+// the logs.tf key is absent: stored logs still get folded when a match ends
+vi.mock('../environment', () => ({ environment: {} }))
+vi.mock('../tasks', () => ({ tasks: { register: vi.fn(), schedule: vi.fn() } }))
+vi.mock('../logger', () => ({ logger: { warn: vi.fn(), info: vi.fn() } }))
+vi.mock('../games', () => ({ games: {} }))
+vi.mock('../games/game-log-sink', () => ({ gameLogSink: {} }))
+vi.mock('../games/match-tracker-mutex', () => ({ matchTrackerMutex: vi.fn() }))
+vi.mock('./reconcile-score-with-logs-tf', () => ({ reconcileScoreWithLogsTf: vi.fn() }))
+vi.mock('./upload-logs', () => ({ uploadLogs: vi.fn() }))
+vi.mock('./fetch-log', () => ({ fetchLog: vi.fn(), LogsTfRateLimitError: Error }))
+
 const played = '76561198074409147' as SteamId64
 const absent = '76561198000000002' as SteamId64
 // the keys logs.tf uses for the players above
@@ -25,23 +41,31 @@ function stats(overrides: Partial<LogsTfLogData['players'][string]>) {
   return { kills: 0, deaths: 0, dmg: 0, dapm: 0, heal: 0, ubers: 0, ...overrides }
 }
 
-function storeLog(players: Record<string, Partial<LogsTfLogData['players'][string]>>) {
-  mockFindLog.mockResolvedValue({
-    gameNumber: 7,
-    data: {
-      length: 1800,
-      players: Object.fromEntries(Object.entries(players).map(([key, s]) => [key, stats(s)])),
-    },
-  })
+const storedLogs = new Map<number, LogsTfLogData>()
+
+function storeLog(
+  players: Record<string, Partial<LogsTfLogData['players'][string]>>,
+  gameNumber = 7,
+) {
+  storedLogs.set(gameNumber, {
+    length: 1800,
+    players: Object.fromEntries(Object.entries(players).map(([key, s]) => [key, stats(s)])),
+  } as LogsTfLogData)
 }
 
-function log(overrides: Partial<LogsTfLogData['players'][string]>) {
-  storeLog({ [playedKey]: overrides })
+function log(overrides: Partial<LogsTfLogData['players'][string]>, gameNumber = 7) {
+  storeLog({ [playedKey]: overrides }, gameNumber)
 }
 
 describe('updatePlayerRecords()', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    storedLogs.clear()
+    mockFindLog.mockImplementation(({ gameNumber }: { gameNumber: number }) =>
+      Promise.resolve(
+        storedLogs.has(gameNumber) ? { gameNumber, data: storedLogs.get(gameNumber) } : null,
+      ),
+    )
     mockFindOne.mockResolvedValue({
       number: 7 as GameNumber,
       gamemode: Gamemode.sixes,
@@ -122,7 +146,7 @@ describe('updatePlayerRecords()', () => {
       },
     })
 
-    log({ kills: 20, deaths: 10 })
+    log({ kills: 20, deaths: 10 }, 41)
     await updatePlayerRecords(41 as GameNumber)
     const lateFold = mockUpdate.mock.calls[0]![1]({ ...storedRecord(42), steamId: played } as never)
     expect(lateFold).toEqual({
@@ -133,7 +157,7 @@ describe('updatePlayerRecords()', () => {
       },
     })
 
-    log({ kills: 20, deaths: 10 })
+    log({ kills: 20, deaths: 10 }, 41)
     await updatePlayerRecords(41 as GameNumber)
     const earlyFold = mockUpdate.mock.calls[1]![1]({ ...storedRecord(5), steamId: played } as never)
     expect(earlyFold).toEqual({
@@ -159,41 +183,47 @@ describe('updatePlayerRecords()', () => {
   })
 
   it('does not fold before the log is stored', async () => {
-    mockFindLog.mockResolvedValue(null)
-
     await updatePlayerRecords(7 as GameNumber)
     expect(mockUpdate).not.toHaveBeenCalled()
   })
 
-  it('credits the final roster for a log stored while the game was running', async () => {
-    // the log arrives mid-match, while `played` still holds the slot
-    storeLog({ [playedKey]: { kills: 20 }, [absentKey]: { kills: 5 } })
-    mockFindOne.mockResolvedValue({
-      number: 7 as GameNumber,
-      gamemode: Gamemode.sixes,
-      state: GameState.started,
-      slots: [{ player: played }],
-    })
-    await updatePlayerRecords(7 as GameNumber)
-    expect(mockUpdate).not.toHaveBeenCalled()
+  it.each([GameState.ended, GameState.interrupted])(
+    'credits the final roster when the match turns %s after its log was stored',
+    async state => {
+      await (plugin as unknown as () => Promise<void>)()
+      const onGameUpdated = vi
+        .mocked(events.on)
+        .mock.calls.filter(([name]) => name === 'game:updated')
+        .map(([, listener]) => listener as (params: unknown) => Promise<void>)
 
-    // `absent` substitutes for `played`, then the match ends and the fold runs again
-    mockFindOne.mockResolvedValue({
-      number: 7 as GameNumber,
-      gamemode: Gamemode.sixes,
-      state: GameState.ended,
-      slots: [{ player: absent }],
-    })
-    await updatePlayerRecords(7 as GameNumber)
-
-    expect(mockUpdate.mock.calls.map(([steamId]) => steamId)).toEqual([absent])
-    const update = mockUpdate.mock.calls[0]![1]({ stats: { totalGames: 1, gamesByClass: {} } })
-    expect(update).toEqual({
-      $set: {
-        [`stats.records.${Gamemode.sixes}`]: expect.objectContaining({
-          kills: { value: 5, gameNumber: 7 },
+      // the log arrived mid-match, while `played` still held the slot; `absent` substituted later
+      storeLog({ [playedKey]: { kills: 20 }, [absentKey]: { kills: 5 } })
+      storeLog({ [absentKey]: { kills: 99 } }, 8)
+      mockFindOne.mockImplementation(({ number }: { number: number }) =>
+        Promise.resolve({
+          number,
+          gamemode: Gamemode.sixes,
+          state,
+          slots: [{ player: absent }],
         }),
-      },
-    })
-  })
+      )
+
+      for (const listener of onGameUpdated) {
+        await listener({
+          before: { number: 7, state: GameState.started },
+          after: { number: 7, state },
+        })
+      }
+
+      expect(mockUpdate.mock.calls.map(([steamId]) => steamId)).toEqual([absent])
+      const update = mockUpdate.mock.calls[0]![1]({ stats: { totalGames: 1, gamesByClass: {} } })
+      expect(update).toEqual({
+        $set: {
+          [`stats.records.${Gamemode.sixes}`]: expect.objectContaining({
+            kills: { value: 5, gameNumber: 7 },
+          }),
+        },
+      })
+    },
+  )
 })
