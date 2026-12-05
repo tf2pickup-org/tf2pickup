@@ -21,7 +21,10 @@ export async function updatePlayerRecords(gameNumber: GameNumber): Promise<void>
     return
   }
 
-  const log = await collections.logsTfLogs.findOne({ gameNumber })
+  const log = await collections.logsTfLogs.findOne(
+    { gameNumber },
+    { projection: { gameNumber: 1, 'data.length': 1, 'data.players': 1 } },
+  )
   if (!log) {
     return
   }

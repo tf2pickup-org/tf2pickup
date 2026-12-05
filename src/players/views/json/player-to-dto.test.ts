@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { playerToDto } from './player-to-dto'
+import { playerDtoProjection } from './player-dto-projection'
 import { Gamemode } from '../../../shared/types/gamemode'
 import type { PlayerModel } from '../../../database/models/player.model'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
@@ -95,5 +96,46 @@ describe('playerToDto()', () => {
     expect(result).not.toHaveProperty('preferences')
     expect(result).not.toHaveProperty('hasAcceptedRules')
     expect(result).not.toHaveProperty('cooldownLevel')
+  })
+
+  it('reads only the fields the API queries project', () => {
+    const player: PlayerModel = {
+      ...basePlayer,
+      etf2lProfile: { id: 1, name: 'p', country: 'PL' },
+      twitchTvProfile: {
+        userId: '123',
+        login: 'somestreamer',
+        displayName: 'SomeStreamer',
+        profileImageUrl: 'https://example.com/img.png',
+      },
+      activeGame: 42 as GameNumber,
+      stats: {
+        ...basePlayer.stats,
+        records: { [Gamemode.sixes]: { kills: { value: 25, gameNumber: 3 as GameNumber } } },
+        activity: { '2026-12-02': 2 },
+      },
+    }
+
+    // what MongoDB returns for an inclusion projection: only the listed (dotted) paths
+    const projected: Record<string, unknown> = {}
+    for (const path of Object.keys(playerDtoProjection)) {
+      const keys = path.split('.')
+      let source: unknown = player
+      for (const key of keys) {
+        source = (source as Record<string, unknown> | undefined)?.[key]
+      }
+      if (source === undefined) {
+        continue
+      }
+      let target = projected
+      for (const key of keys.slice(0, -1)) {
+        target = (target[key] ??= {}) as Record<string, unknown>
+      }
+      target[keys.at(-1)!] = source
+    }
+
+    expect(projected).not.toHaveProperty('stats.activity')
+    expect(projected).not.toHaveProperty('stats.records')
+    expect(playerToDto(projected as unknown as PlayerModel)).toEqual(playerToDto(player))
   })
 })

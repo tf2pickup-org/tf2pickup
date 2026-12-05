@@ -26,7 +26,7 @@ async function backfillActivity() {
   // the heatmap shows a year; keeping a bit more gives the profile some room to grow
   const since = subMonths(new Date(), 26)
   const writes: AnyBulkWriteOperation<PlayerModel>[] = []
-  let games = 0
+  let launchCount = 0
 
   const flush = async () => {
     if (writes.length > 0) {
@@ -86,7 +86,7 @@ async function backfillActivity() {
         update: { $set: { [`stats.activity.${launch.day}`]: launch.count } },
       },
     })
-    games += launch.count
+    launchCount += launch.count
 
     if (writes.length >= chunkSize) {
       await flush()
@@ -94,7 +94,7 @@ async function backfillActivity() {
   }
 
   await flush()
-  logger.info(`backfilled game activity of ${games} games`)
+  logger.info(`backfilled game activity of ${launchCount} player launches`)
 }
 
 async function backfillRecords() {
@@ -171,11 +171,10 @@ async function backfillRecords() {
       } as StrictUpdateFilter<PlayerModel>,
     },
   }))
-  if (writes.length > 0) {
-    await collections.players.bulkWrite(writes)
-  }
+  const { matchedCount } =
+    writes.length > 0 ? await collections.players.bulkWrite(writes) : { matchedCount: 0 }
 
-  logger.info(`backfilled records for ${best.size} players`)
+  logger.info(`backfilled records for ${matchedCount} players`)
 }
 
 // logs.tf keys its players by steam3 id; players are stored by steam64 id.
