@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@fastify/busboy@3': 3.2.6
+  '@fastify/busboy@3': 3.2.7
   ip-address@<10.7.4: 10.7.7
   js-yaml@4: 5.5.0
   minimatch@<11.0.1: 11.0.10
@@ -833,8 +833,8 @@ packages:
   '@fastify/autoload@6.6.0':
     resolution: {integrity: sha512-AuPwbdsc0PUlfGXx6NgSoP2HnNg5qV1jV+hezugkvQnJ3O4ygaCxF6Xdr5pgNm3t2mokXXmIW4HOLeSdqiAR+A==}
 
-  '@fastify/busboy@3.2.6':
-    resolution: {integrity: sha512-UPXdyAMbz/gNvjS8HONpJR2TDaHM3wQKMtSRPFkoh2LTeRRtnm+ICVYKgBYkTwlPOVzDNynOd34EH8qapwfelQ==}
+  '@fastify/busboy@3.2.7':
+    resolution: {integrity: sha512-IVR+ecpSAJX1VOn0VsDccT8dIqgekrpzxgDrZxdZoz+DCYh3OyYyaBS52zsz+qu6ruPeMrFo2fjZoMvp8SLYnQ==}
 
   '@fastify/cookie@11.0.2':
     resolution: {integrity: sha512-GWdwdGlgJxyvNv+QcKiGNevSspMQXncjMZ1J8IvuDQk0jvkzgWWZFNC2En3s+nHndZBGV8IbLwOI/sxCZw/mzA==}
@@ -4774,7 +4774,7 @@ snapshots:
 
   '@fastify/autoload@6.6.0': {}
 
-  '@fastify/busboy@3.2.6': {}
+  '@fastify/busboy@3.2.7': {}
 
   '@fastify/cookie@11.0.2':
     dependencies:
@@ -4815,7 +4815,7 @@ snapshots:
 
   '@fastify/multipart@10.1.9':
     dependencies:
-      '@fastify/busboy': 3.2.6
+      '@fastify/busboy': 3.2.7
       '@fastify/deepmerge': 3.2.0
       '@fastify/error': 4.2.0
       fastify-plugin: 6.0.1
