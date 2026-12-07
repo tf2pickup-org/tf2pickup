@@ -227,8 +227,8 @@ importers:
         specifier: 11.3.0
         version: 11.3.0
       '@fastify/request-context':
-        specifier: 7.0.5
-        version: 7.0.5
+        specifier: 7.0.6
+        version: 7.0.6
       '@fastify/secure-session':
         specifier: 8.4.2
         version: 8.4.2
@@ -881,8 +881,8 @@ packages:
   '@fastify/rate-limit@11.3.0':
     resolution: {integrity: sha512-n+gmOdTRReRA+UGI/cPAvG4bW4FCDLofInXNkTX42/rkMPy/8ii8LsLWHUU1KC+jJRdBtOD9Zs+Js8168eS/4A==}
 
-  '@fastify/request-context@7.0.5':
-    resolution: {integrity: sha512-1AZaTUZVgPJf5xl2GXq+JRWNdhXPucNsxXsP06p/S3Te1XZJe0GD28p/VHAVbZ3wLMhyrZqjKZ01g1v13VFpBg==}
+  '@fastify/request-context@7.0.6':
+    resolution: {integrity: sha512-yu0xEhqd3A3wSCT5Pe+C+M+mztOSEEI6EYOKOVcg142D6+ccGQVF6FdKKHZr5oU6iwNzQWotTHP07wb4KX/KsQ==}
 
   '@fastify/secure-session@8.4.2':
     resolution: {integrity: sha512-qPOwhnHhKxrWE/p8lYuB/UZRuZMo7HXOJ6tSGD5fMkyTNrCbuljJHVRibIpTshMKeWwwFxistDtLj/R7+G++6Q==}
@@ -4843,7 +4843,7 @@ snapshots:
       ip-address: 10.7.7
       toad-cache: 3.7.0
 
-  '@fastify/request-context@7.0.5':
+  '@fastify/request-context@7.0.6':
     dependencies:
       fastify-plugin: 6.0.1
 
