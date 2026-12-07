@@ -83,7 +83,7 @@
     "linkifyjs": "4.4.0",
     "marked": "18.4.0",
     "mime": "4.1.2",
-    "mongodb": "7.9.1",
+    "mongodb": "7.10.0",
     "nanoid": "6.0.2",
     "openid": "2.0.19",
     "package-up": "5.0.0",
