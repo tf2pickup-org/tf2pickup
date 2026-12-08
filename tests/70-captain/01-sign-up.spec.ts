@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, queues } from '../fixtures/queues'
 import { defaultQueueSlug } from '../queue-slots'
 
@@ -54,20 +54,42 @@ test.describe('captain sign-up pool @multi-queue', () => {
     await expect(role(viewer, 'demoman:demoman')).toContainText('No one yet')
   })
 
-  test('volunteering shows a chip and counts captains', async ({ users, captain }) => {
+  test('volunteering shows a chip and counts captains without resizing the pool', async ({
+    users,
+    captain,
+  }) => {
     const player = await users.byName('Polemic').page()
     const viewer = await users.byName('Shadowhunter').page()
+    await viewer.setViewportSize({ width: 320, height: 720 })
     await player.goto(`/q/${captain}`)
     await viewer.goto(`/q/${captain}`)
 
+    const volunteers = viewer.getByRole('region', { name: 'Captain volunteers' })
+    const chip = volunteers.getByRole('link', { name: 'Polemic' })
+    const pool = viewer.locator('#captain-pool')
+    const medicRow = role(viewer, 'medic:medic').getByRole('listitem')
+    const size = (element: Locator) =>
+      element.evaluate(node => {
+        const { width, height } = node.getBoundingClientRect()
+        return { width, height }
+      })
+    const emptySize = await size(pool)
+    const emptyMedicRowSize = await size(medicRow)
+
     await expect(player.getByLabel('Volunteer as captain')).toBeDisabled()
     await toggle(player, 'medic:medic').check()
+    await expect(role(viewer, 'medic:medic')).toContainText('Polemic')
+    expect(await size(pool)).toEqual(emptySize)
+    expect(await size(medicRow)).toEqual(emptyMedicRowSize)
+
     await player.getByLabel('Volunteer as captain').check()
-    await expect(viewer.getByRole('link', { name: 'Polemic' }).first()).toBeVisible()
+    await expect(chip).toBeVisible()
     await expect(viewer.getByText('Captains 1/2')).toBeVisible()
+    expect(await size(pool)).toEqual(emptySize)
 
     await toggle(player, 'medic:medic').uncheck()
     await expect(viewer.getByText('Captains 0/2')).toBeVisible()
+    await expect(chip).toHaveCount(0)
   })
 
   test('counts the medic as uncovered in a 13-player pool with one medic', async ({
