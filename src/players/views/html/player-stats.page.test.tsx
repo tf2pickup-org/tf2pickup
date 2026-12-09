@@ -6,7 +6,7 @@ import { Gamemode } from '../../../shared/types/gamemode'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
 
 vi.mock('./player-profile-layout', () => ({
-  PlayerProfileLayout: (props: { children: JSX.Element }) => <div>{props.children}</div>,
+  PlayerProfileLayout: ({ children }: { children: JSX.Element }) => <div>{children}</div>,
 }))
 
 const steamId = '76561198000000001' as SteamId64
