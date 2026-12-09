@@ -2,6 +2,7 @@ import z from 'zod'
 import { routes } from '../../../../utils/routes'
 import { collections } from '../../../../database/collections'
 import { playerToDto } from '../../../../players/views/json/player-to-dto'
+import { playerDtoProjection } from '../../../../players/views/json/player-dto-projection'
 
 const querySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
@@ -21,7 +22,7 @@ export default routes(async app => {
       const { offset, limit } = request.query
       const total = await collections.players.countDocuments()
       const players = await collections.players
-        .find()
+        .find({}, { projection: playerDtoProjection })
         .sort({ joinedAt: -1 })
         .skip(offset)
         .limit(limit)

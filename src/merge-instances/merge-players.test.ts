@@ -178,4 +178,52 @@ describe('mergePlayers()', () => {
     )
     expect(merged!.cooldownLevelUpdatedAt).toEqual(new Date('2025-06-01'))
   })
+
+  it('merges the stored records and activity, renumbering the incoming games', () => {
+    const [merged] = mergePlayers(
+      [
+        player({
+          stats: {
+            totalGames: 2,
+            gamesByClass: { '6v6': { scout: 2 } },
+            records: {
+              '6v6': {
+                kills: { value: 20, gameNumber: 1 as GameNumber },
+                damage: { value: 12000, gameNumber: 1 as GameNumber },
+              },
+            },
+            activity: { '2026-01-01': 2, '2026-01-02': 1 },
+          },
+        }),
+      ],
+      [
+        player({
+          stats: {
+            totalGames: 3,
+            gamesByClass: { '9v9': { spy: 3 } },
+            records: {
+              '6v6': { kills: { value: 25, gameNumber: 3 as GameNumber } },
+              '9v9': { ubers: { value: 8, gameNumber: 3 as GameNumber } },
+            },
+            activity: { '2026-01-02': 3 },
+          },
+        }),
+      ],
+      numberMap,
+    )
+
+    expect(merged!.stats).toEqual({
+      totalGames: 5,
+      gamesByClass: { '6v6': { scout: 2 }, '9v9': { spy: 3 } },
+      records: {
+        '6v6': {
+          // the better count wins, and its game is the one the merged instance has now
+          kills: { value: 25, gameNumber: 103 as GameNumber },
+          damage: { value: 12000, gameNumber: 1 as GameNumber },
+        },
+        '9v9': { ubers: { value: 8, gameNumber: 103 as GameNumber } },
+      },
+      activity: { '2026-01-01': 2, '2026-01-02': 4 },
+    })
+  })
 })

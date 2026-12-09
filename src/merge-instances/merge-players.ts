@@ -1,6 +1,12 @@
 import { omit } from 'es-toolkit'
 import type { GameNumber } from '../database/models/game.model'
-import type { ClassCount, PlayerModel, PlayerStats } from '../database/models/player.model'
+import type {
+  ClassCount,
+  PlayerModel,
+  PlayerRecords,
+  PlayerStats,
+} from '../database/models/player.model'
+import { mergePlayerRecords } from '../players/merge-player-records'
 import { Gamemode } from '../shared/types/gamemode'
 import { Tf2ClassName } from '../shared/types/tf2-class-name'
 
@@ -35,6 +41,17 @@ function renumberHistory(player: PlayerModel, numberMap: Map<number, GameNumber>
   const renumber = (number: GameNumber) => numberMap.get(number) ?? number
   return {
     ...player,
+    ...(player.stats.records && {
+      stats: {
+        ...player.stats,
+        records: Object.fromEntries(
+          Object.entries(player.stats.records).map(([gamemode, records]) => [
+            gamemode,
+            renumberRecords(records, renumber),
+          ]),
+        ),
+      },
+    }),
     ...(player.skillHistory && {
       skillHistory: player.skillHistory.map(entry =>
         entry.lastGame === undefined ? entry : { ...entry, lastGame: renumber(entry.lastGame) },
@@ -44,6 +61,56 @@ function renumberHistory(player: PlayerModel, numberMap: Map<number, GameNumber>
       eloHistory: player.eloHistory.map(entry => ({ ...entry, game: renumber(entry.game) })),
     }),
   }
+}
+
+const recordKeys = ['kills', 'dpm', 'damage', 'deaths', 'healing', 'hpm', 'ubers'] as const
+
+// Every best points at the game that set it, and the incoming instance's game numbers change.
+function renumberRecords(
+  records: PlayerRecords,
+  renumber: (number: GameNumber) => GameNumber,
+): PlayerRecords {
+  const renumbered: PlayerRecords = {}
+
+  for (const key of recordKeys) {
+    const value = records[key]
+    if (value) {
+      renumbered[key] = { ...value, gameNumber: renumber(value.gameNumber) }
+    }
+  }
+
+  const kd = records.kd
+  if (kd) {
+    renumbered.kd = { ...kd, gameNumber: renumber(kd.gameNumber) }
+  }
+
+  return renumbered
+}
+
+function sumActivity(
+  a: PlayerStats['activity'],
+  b: PlayerStats['activity'],
+): NonNullable<PlayerStats['activity']> {
+  const sum = { ...a }
+  for (const [day, count] of Object.entries(b ?? {})) {
+    sum[day] = (sum[day] ?? 0) + count
+  }
+  return sum
+}
+
+// Bests from both instances, per gamemode; on a tie the primary's game is the one kept.
+function mergeRecordsByGamemode(
+  a: PlayerStats['records'],
+  b: PlayerStats['records'],
+): NonNullable<PlayerStats['records']> {
+  const merged: PlayerStats['records'] = {}
+  for (const gamemode of Object.values(Gamemode)) {
+    const records = mergePlayerRecords(a?.[gamemode], b?.[gamemode], 'primary')
+    if (Object.keys(records).length > 0) {
+      merged[gamemode] = records
+    }
+  }
+  return merged
 }
 
 // Identity, profile and roles stay the primary's: a merge never grants authority someone only
@@ -84,6 +151,12 @@ function mergePlayer(primary: PlayerModel, incoming: PlayerModel): PlayerModel {
     stats: {
       totalGames: primary.stats.totalGames + incoming.stats.totalGames,
       gamesByClass: sumGamesByClass(primary.stats.gamesByClass, incoming.stats.gamesByClass),
+      ...((primary.stats.records ?? incoming.stats.records)
+        ? { records: mergeRecordsByGamemode(primary.stats.records, incoming.stats.records) }
+        : {}),
+      ...((primary.stats.activity ?? incoming.stats.activity)
+        ? { activity: sumActivity(primary.stats.activity, incoming.stats.activity) }
+        : {}),
     },
   }
 }

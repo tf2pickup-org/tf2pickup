@@ -20,8 +20,8 @@ them (`src/merge-instances/run.ts`) renumbers every incoming game to `max+1…` 
 
 - The merge rewrites every reference to an incoming game's number: `games.roundprogress`,
   `games.substituterequests`, `games.deferredkicks`, `logstf.logs`, `activitylog`, and the players'
-  skill and elo history. It runs once, during downtime, with no games in progress, so there is no
-  live `activeGame` to rewrite.
+  skill history, elo history and stored stats records. It runs once, during downtime, with no games
+  in progress, so there is no live `activeGame` to rewrite.
 - Old links to the merged-in instance resolve through `games.numberremap` two ways: by the `Host`
   header while its old domain still points at the merged app, and by `/games/:number?i=<sourceHost>`
   once that domain is retired. Either answers with a 301 to the game's new number.

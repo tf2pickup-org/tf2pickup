@@ -47,7 +47,8 @@ export default routes(async app => {
         'bans',
         'chatMutes',
         'elo',
-        'stats',
+        'stats.totalGames',
+        'stats.gamesByClass',
       ])
       await reply.html(AdminToolbox({ player }))
     },
@@ -72,7 +73,8 @@ export default routes(async app => {
         'steamId',
         'skill',
         'elo',
-        'stats',
+        'stats.totalGames',
+        'stats.gamesByClass',
         'skillHistory',
       ])
       const { gamemode } = request.body

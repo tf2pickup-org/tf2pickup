@@ -22,7 +22,11 @@ export type ChartSelection = Tf2ClassName | 'all'
 
 export async function WinLossChart(props: { steamId: SteamId64; selection?: ChartSelection }) {
   const selection = props.selection ?? 'all'
-  const player = await players.bySteamId(props.steamId, ['skill', 'stats'])
+  const player = await players.bySteamId(props.steamId, [
+    'skill',
+    'stats.totalGames',
+    'stats.gamesByClass',
+  ])
   const configs = (await playerGamemodes(player)).map(gamemode => gamemodeConfigs[gamemode])
   const classes = Object.values(Tf2ClassName).filter(gameClass =>
     configs.some(({ classes }) => classes.some(({ name }) => name === gameClass)),
