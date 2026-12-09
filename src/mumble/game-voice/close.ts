@@ -19,6 +19,6 @@ export async function close(game: GameModel) {
   const channels = await findGameChannels(game.number)
   if (channels) {
     await channels[Tf2Team.red].link(channels[Tf2Team.blu])
-    logger.info({ game }, `channels linked`)
+    logger.info({ gameNumber: game.number }, `channels linked`)
   }
 }

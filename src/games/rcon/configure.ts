@@ -116,7 +116,10 @@ async function doConfigure(game: GameModel, options: { signal?: AbortSignal } = 
   if (game.gameServer === undefined) {
     throw errors.badRequest('gameServer is undefined')
   }
-  logger.info({ game }, `configuring game #${game.number}...`)
+  logger.info(
+    { gameNumber: game.number, gameServer: game.gameServer },
+    `configuring game #${game.number}...`,
+  )
   const { signal } = options
 
   if (game.gameServer.provider === GameServerProvider.servemeTf) {

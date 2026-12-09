@@ -41,6 +41,6 @@ export async function open(game: GameModel) {
     { $set: Object.fromEntries(urls.map((url, i) => [`slots.$[s${i}].voiceServerUrl`, url])) },
     { arrayFilters: game.slots.map(({ id }, i) => ({ [`s${i}.id`]: id })) },
   )
-  logger.info({ game }, 'channels for game created')
+  logger.info({ gameNumber: game.number }, 'channels for game created')
   await syncGameAcl(game)
 }
