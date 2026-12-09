@@ -29,9 +29,9 @@ afterEach(() => vi.useRealTimers())
 
 it('counts down to the draft in the header', () => {
   vi.useFakeTimers()
-  vi.setSystemTime(new Date(startedAt.getTime() + secondsToMilliseconds(3)))
+  vi.setSystemTime(new Date(startedAt.getTime() + secondsToMilliseconds(2.5)))
   const html = render(view)
-  expect(html.textContent).toContain('Starting draft in 7 seconds...')
+  expect(html.textContent).toContain('Starting draft in 8 seconds...')
   expect(html.querySelector('[data-countdown]')?.getAttribute('data-countdown-unit')).toBe(
     'seconds',
   )

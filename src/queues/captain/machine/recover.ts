@@ -8,9 +8,11 @@ import { banTurn } from '../ban-turn'
 import { buildLaunchSnapshot } from '../build-launch-snapshot'
 import { getPool } from '../get-pool'
 import { advanceDraft } from './advance-draft'
+import { draftStartTimer } from './draft-start-timer'
+import { readyTimers } from './ready-timers'
 import { turnTimer } from './turn-timer'
 
-// Brings a draft back after the app (re)starts: the turn timer is scheduled again from the saved
+// Brings a draft (or the countdown to one) back after the app (re)starts: the turn timer is scheduled again from the saved
 // deadline, which fires at once when it has already passed.
 export async function recover(queue: QueueModel) {
   assertCaptainQueue(queue)
@@ -19,6 +21,14 @@ export async function recover(queue: QueueModel) {
       collections.queueState.findOne({ queue: queue._id }),
       collections.captainDrafts.findOne({ queue: queue._id }),
     ])
+    const countdown = state?.captainReady?.draftCountdown
+    if (state?.state === QueueState.ready && countdown) {
+      // its task may have been lost or claimed by the process that stopped
+      await readyTimers.stop(queue._id)
+      await draftStartTimer.start(queue._id, state.captainReady!.token, countdown.deadline)
+      return
+    }
+
     if (
       !draft ||
       !state ||

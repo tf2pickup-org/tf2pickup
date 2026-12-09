@@ -129,4 +129,23 @@ describe('recover()', () => {
     )
     expect(tasks.schedule).not.toHaveBeenCalled()
   })
+
+  it('rearms a running draft countdown from its saved deadline', async () => {
+    store.state = 'ready'
+    const deadline = addSeconds(new Date(), 4)
+    vi.mocked(collections.queueState.findOne).mockResolvedValueOnce({
+      state: 'ready',
+      captainReady: { token: 'r', draftCountdown: { startedAt: new Date(), deadline } },
+    } as never)
+    await recover(queue)
+    expect(tasks.cancel).toHaveBeenCalledWith('queue/captain:draftStart', { queue: queue._id })
+    expect(tasks.schedule).toHaveBeenCalledExactlyOnceWith(
+      'queue/captain:draftStart',
+      expect.any(Number),
+      { queue: queue._id, token: 'r' },
+    )
+    expect(vi.mocked(tasks.schedule).mock.calls[0]![1]).toBeLessThanOrEqual(
+      secondsToMilliseconds(4),
+    )
+  })
 })

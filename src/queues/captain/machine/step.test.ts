@@ -113,4 +113,13 @@ describe('step()', () => {
     expect(await step(delayed, emit, { draftDue: true })).toBe(true)
     expect(toDrafting).toHaveBeenCalledWith(delayed, emit, expect.any(Array))
   })
+
+  it('lets a running countdown finish after the delay is set to zero', async () => {
+    given(QueueState.ready, true, [member(true), member(true)])
+    vi.mocked(collections.queueState.findOne).mockResolvedValue({
+      captainReady: { token: 't', draftCountdown: {} },
+    } as never)
+    expect(await step(queue, emit)).toBe(false)
+    expect(toDrafting).not.toHaveBeenCalled()
+  })
 })

@@ -304,11 +304,12 @@ describe('captain ready-up lifecycle', () => {
     expect(countdown.deadline.getTime() - countdown.startedAt.getTime()).toBe(
       secondsToMilliseconds(10),
     )
-    expect(tasks.schedule).toHaveBeenCalledWith(
-      'queue/captain:draftStart',
-      secondsToMilliseconds(10),
-      { queue: queue._id, token },
-    )
+    const scheduled = vi
+      .mocked(tasks.schedule)
+      .mock.calls.find(([name]) => name === 'queue/captain:draftStart')!
+    expect(scheduled[2]).toEqual({ queue: queue._id, token })
+    expect(scheduled[1]).toBeGreaterThan(secondsToMilliseconds(9))
+    expect(scheduled[1]).toBeLessThanOrEqual(secondsToMilliseconds(10))
     expect(tasks.cancel).toHaveBeenCalledWith('queue/captain:readyStateTimeout', {
       queue: queue._id,
     })

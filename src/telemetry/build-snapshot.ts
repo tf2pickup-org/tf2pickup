@@ -299,6 +299,7 @@ export async function buildSnapshot() {
       enabled: queue.enabled,
       hasSkillThreshold: queue.skillThreshold !== null,
       requireVerification: queue.requireVerification,
+      ...(queue.launchMode === 'captain' ? { draftStartDelay: queue.draftStartDelay } : {}),
     })),
     meta: {
       features: featureEntries.map(({ key, label, group }) => ({ key, label, group })),

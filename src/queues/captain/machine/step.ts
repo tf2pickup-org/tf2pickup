@@ -31,11 +31,12 @@ export async function step(
       await toReady(queue, emit, pool)
       return true
     case QueueState.drafting: {
-      if (draftDue || queue.draftStartDelay === 0) {
+      const phase = (await collections.queueState.findOne({ queue: queue._id }))?.captainReady
+      // a running countdown keeps the deadline players were shown, even if the delay changed
+      if (draftDue || (queue.draftStartDelay === 0 && !phase?.draftCountdown)) {
         await toDrafting(queue, emit, pool)
         return true
       }
-      const phase = (await collections.queueState.findOne({ queue: queue._id }))?.captainReady
       if (phase && !phase.draftCountdown) {
         await toCountdown(queue, emit, phase)
       }

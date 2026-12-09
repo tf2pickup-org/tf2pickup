@@ -62,6 +62,16 @@ vi.mock('../queues', () => ({
         skillThreshold: 2,
         requireVerification: true,
       },
+      {
+        slug: 'captains',
+        name: 'Captains',
+        gamemode: '6v6',
+        launchMode: 'captain',
+        enabled: false,
+        skillThreshold: null,
+        requireVerification: false,
+        draftStartDelay: 10000,
+      },
     ]),
   },
 }))
@@ -234,6 +244,14 @@ describe('buildSnapshot', () => {
         enabled: false,
         hasSkillThreshold: true,
         requireVerification: true,
+      },
+      {
+        gamemode: '6v6',
+        launchMode: 'captain',
+        enabled: false,
+        hasSkillThreshold: false,
+        requireVerification: false,
+        draftStartDelay: 10000,
       },
     ])
     expect(JSON.stringify(snapshot)).not.toMatch(/secret/i)
