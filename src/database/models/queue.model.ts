@@ -35,6 +35,13 @@ export const queueConfigurationSchema = z.object({
     .positive()
     .default(secondsToMilliseconds(10))
     .describe('Time a captain has for one turn of a draft; auto queues ignore it'),
+  draftStartDelay: z
+    .number()
+    .nonnegative()
+    .default(secondsToMilliseconds(10))
+    .describe(
+      'Time between everybody readying up and the draft starting, so more players can join it; auto queues ignore it',
+    ),
   // null inherits the gamemode's whitelist, then the global one
   whitelistId: z.string().trim().min(1).nullable().default(null),
 })

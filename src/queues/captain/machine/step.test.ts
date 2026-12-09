@@ -6,8 +6,14 @@ vi.mock('../pool-readiness', () => ({ poolReadiness: vi.fn() }))
 vi.mock('./to-ready', () => ({ toReady: vi.fn() }))
 vi.mock('./to-drafting', () => ({ toDrafting: vi.fn() }))
 vi.mock('./to-waiting', () => ({ toWaiting: vi.fn() }))
+vi.mock('./to-countdown', () => ({ toCountdown: vi.fn() }))
+vi.mock('../../../database/collections', () => ({
+  collections: { queueState: { findOne: vi.fn() } },
+}))
 
+import { secondsToMilliseconds } from 'date-fns'
 import { ObjectId } from 'mongodb'
+import { collections } from '../../../database/collections'
 import type { CaptainPoolModel } from '../../../database/models/captain-pool.model'
 import type { QueueId, QueueModel } from '../../../database/models/queue.model'
 import { QueueState } from '../../../database/models/queue-state.model'
@@ -17,6 +23,7 @@ import { captainRoles } from '../captain-roles'
 import { getPool } from '../get-pool'
 import { poolReadiness } from '../pool-readiness'
 import { step } from './step'
+import { toCountdown } from './to-countdown'
 import { toDrafting } from './to-drafting'
 import { toReady } from './to-ready'
 import { toWaiting } from './to-waiting'
@@ -25,6 +32,7 @@ const queue = {
   _id: new ObjectId() as QueueId,
   launchMode: 'captain',
   gamemode: Gamemode.sixes,
+  draftStartDelay: 0,
 } as QueueModel
 const emit = vi.fn()
 const member = (ready: boolean) => ({ ready }) as CaptainPoolModel
@@ -78,5 +86,31 @@ describe('step()', () => {
     given(QueueState.ready, false, [member(true)])
     expect(await step(queue, emit)).toBe(true)
     expect(toWaiting).toHaveBeenCalledExactlyOnceWith(queue, emit)
+  })
+
+  it('counts down to the draft once everyone in a full pool is ready', async () => {
+    const phase = { token: 't' }
+    given(QueueState.ready, true, [member(true), member(true)])
+    vi.mocked(collections.queueState.findOne).mockResolvedValue({ captainReady: phase } as never)
+    const delayed = { ...queue, draftStartDelay: secondsToMilliseconds(10) }
+    expect(await step(delayed, emit)).toBe(false)
+    expect(toCountdown).toHaveBeenCalledExactlyOnceWith(delayed, emit, phase)
+    expect(toDrafting).not.toHaveBeenCalled()
+  })
+
+  it('keeps a running countdown going', async () => {
+    given(QueueState.ready, true, [member(true), member(true)])
+    vi.mocked(collections.queueState.findOne).mockResolvedValue({
+      captainReady: { token: 't', draftCountdown: {} },
+    } as never)
+    expect(await step({ ...queue, draftStartDelay: secondsToMilliseconds(10) }, emit)).toBe(false)
+    expect(toCountdown).not.toHaveBeenCalled()
+  })
+
+  it('starts the draft when the countdown is over', async () => {
+    given(QueueState.ready, true, [member(true), member(true)])
+    const delayed = { ...queue, draftStartDelay: secondsToMilliseconds(10) }
+    expect(await step(delayed, emit, { draftDue: true })).toBe(true)
+    expect(toDrafting).toHaveBeenCalledWith(delayed, emit, expect.any(Array))
   })
 })

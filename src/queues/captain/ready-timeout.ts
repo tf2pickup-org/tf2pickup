@@ -23,7 +23,8 @@ export async function readyTimeout(queue: QueueId, token: string, phase: 'readyU
       if (
         settings.launchMode !== 'captain' ||
         state?.state !== QueueState.ready ||
-        state.captainReady?.token !== token
+        state.captainReady?.token !== token ||
+        state.captainReady.draftCountdown
       )
         return [] as SteamId64[]
 

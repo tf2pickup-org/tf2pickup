@@ -40,3 +40,17 @@ it.each([QueueState.waiting, QueueState.drafting, QueueState.banningMaps])(
     expect(html.querySelector('[data-phase-timer]')).toBeNull()
   },
 )
+
+it('steps aside while the draft countdown runs', () => {
+  const html = parse(
+    String(
+      CaptainReadyStatus({
+        view: {
+          ...view,
+          readyPhase: { ...readyPhase, draftCountdown: { startedAt, deadline: startedAt } },
+        },
+      }),
+    ),
+  )
+  expect(html.querySelector('[data-phase-timer]')).toBeNull()
+})

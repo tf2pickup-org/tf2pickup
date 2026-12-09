@@ -58,6 +58,10 @@ export const tasksSchema = z.discriminatedUnion('name', [
     args: z.object({ queue: queueId, token: z.string() }),
   }),
   z.object({
+    name: z.literal('queue/captain:draftStart'),
+    args: z.object({ queue: queueId, token: z.string() }),
+  }),
+  z.object({
     name: z.literal('queue/captain:turnTimeout'),
     args: z.object({
       queue: queueId,

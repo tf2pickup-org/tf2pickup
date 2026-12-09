@@ -122,6 +122,50 @@ test.describe('captain ready-up @multi-queue', () => {
     expect(await autoSnapshot(page)).toEqual(autoBefore)
   })
 
+  test('counts down to the draft and lets late players join it already readied', async ({
+    queues,
+    users,
+    page,
+  }) => {
+    const { slug } = await queues.create({
+      gamemode: '6v6',
+      launchMode: 'captain',
+      enable: true,
+      draftStartDelay: 10,
+    })
+    const pages = await createPool(users, slug)
+    await volunteer(pages)
+    await Promise.all(
+      pages
+        .filter((_, index) => index !== 1)
+        .map(player => player.getByRole('button', { name: "I'm ready", exact: true }).click()),
+    )
+    await expect(pages[0]!.locator('#captain-counters')).toContainText(
+      /Starting draft in \d+ seconds?\.\.\./,
+    )
+    expect(await state(page, slug)).toBe('ready')
+
+    const latecomer = await users.getMany(13)[12].page()
+    await latecomer.goto(`/q/${slug}`)
+    await latecomer.locator('[data-role="scout:pocket"] input').check()
+    await expect(
+      latecomer
+        .locator('#captain-pool [data-ready="true"]')
+        .filter({ hasText: users.getMany(13)[12].playerName }),
+    ).toHaveCount(1)
+    await expect(latecomer.locator('#ready-up-dialog')).not.toBeVisible()
+    await expect(latecomer.getByRole('button', { name: 'Pre-ready up' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    await expect
+      .poll(() => state(page, slug), { timeout: secondsToMilliseconds(15) })
+      .toBe('drafting')
+    await expect(latecomer.locator('#captain-counters')).toContainText('Players 0/12')
+    await expect(latecomer.locator('#captain-counters')).not.toContainText('Starting draft')
+  })
+
   test('declining ready-up returns an incomplete pool to waiting and clears readies', async ({
     queues,
     users,

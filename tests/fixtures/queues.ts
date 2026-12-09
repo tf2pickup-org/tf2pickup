@@ -11,6 +11,8 @@ interface CreateQueueOptions {
   gamemode?: string
   launchMode?: 'auto' | 'captain'
   enable?: boolean
+  // captain queues only; defaults to 0 so drafts start as soon as everybody is ready
+  draftStartDelay?: number
 }
 
 // Queues a test creates through the admin panel; disabled and deleted again when the test ends.
@@ -23,7 +25,7 @@ export const queues = mergeTests(authUsers, waitForEmptyQueue).extend<{
     const created: string[] = []
 
     await use({
-      create: async ({ gamemode, launchMode, enable } = {}) => {
+      create: async ({ gamemode, launchMode, enable, draftStartDelay = 0 } = {}) => {
         const slug = `e2e-${testInfo.testId
           .toLowerCase()
           .replace(/[^a-z0-9]/g, '')
@@ -32,6 +34,18 @@ export const queues = mergeTests(authUsers, waitForEmptyQueue).extend<{
         await page.create({ slug, name: slug, gamemode, launchMode, enable })
         await page.expectFlash(`Queue ${slug} added`)
         created.push(slug)
+        if (launchMode === 'captain') {
+          const response = await (
+            await users.getAdmin().page()
+          ).request.post(`/admin/queues/${slug}/timers`, {
+            form: {
+              readyUpTimeout: '40',
+              readyStateTimeout: '60',
+              draftStartDelay: String(draftStartDelay),
+            },
+          })
+          if (!response.ok()) throw new Error(`could not configure queue ${slug}`)
+        }
         if (enable) {
           await page.expectFlash(`Queue ${slug} enabled`)
         }
