@@ -84,7 +84,7 @@ async function doAssign(
       },
     })
 
-    logger.info({ game: updated }, `game ${gameNumber} assigned to game server ${gameServer.name}`)
+    logger.info({ gameServer }, `game ${gameNumber} assigned to game server ${gameServer.name}`)
     if (actor) {
       await activityLog.record({
         type: 'game server reassigned',

@@ -41,7 +41,10 @@ async function maybeNotify(game: GameModel) {
     return
   }
 
-  logger.info({ game }, 'unbalanced game detected')
+  logger.info(
+    { gameNumber: game.number, map: game.map, score: game.score },
+    'unbalanced game detected',
+  )
   await forEachEnabledChannel('adminNotifications', async channel => {
     await channel.send({
       embeds: [
