@@ -10,7 +10,7 @@ import type { LogsTfLogModel } from '../database/models/logs-tf-log.model'
 import type { PlayerModel, PlayerRecords } from '../database/models/player.model'
 import { mergePlayerRecords } from '../players/merge-player-records'
 import type { Gamemode } from '../shared/types/gamemode'
-import type { SteamId64 } from '../shared/types/steam-id-64'
+import { isDeletedUser, type SteamId64 } from '../shared/types/steam-id-64'
 
 // The records and the activity heatmap on a profile used to be derived from the games and the
 // logs.tf logs of that player on every view. Both are stored on the player now, so they are
@@ -103,33 +103,34 @@ async function backfillRecords() {
   type LogEntry = Pick<LogsTfLogModel, 'gameNumber' | 'data'>
 
   const fold = async (entries: LogEntry[]) => {
-    const gamemodes = new Map(
+    const games = new Map(
       (
         await collections.games
           .find(
             { number: { $in: entries.map(({ gameNumber }) => gameNumber) } },
-            { projection: { number: 1, gamemode: 1, state: 1 } },
+            { projection: { number: 1, gamemode: 1, state: 1, 'slots.player': 1 } },
           )
           .toArray()
       )
         // a live game's roster can still change; the end-of-match listener folds it once it finishes
         .filter(({ state }) => !runningGameStates.includes(state))
-        .map(({ number, gamemode }) => [number, gamemode]),
+        .map(game => [game.number, game]),
     )
 
     for (const { gameNumber, data } of entries) {
-      const gamemode = gamemodes.get(gameNumber)
-      if (!gamemode) {
+      const game = games.get(gameNumber)
+      if (!game) {
         continue
       }
+      const { gamemode } = game
 
-      for (const playerKey of Object.keys(data.players)) {
-        const steamId = toSteamId64(playerKey)
-        if (!steamId) {
+      // the final roster, same as the end-of-match fold
+      for (const { player: steamId } of game.slots) {
+        if (isDeletedUser(steamId)) {
           continue
         }
 
-        const records = recordsFromLog(gameNumber, data, playerKey)
+        const records = recordsFromLog(gameNumber, data, new SteamID(steamId).steam3())
         if (Object.keys(records).length === 0) {
           continue
         }
@@ -175,14 +176,4 @@ async function backfillRecords() {
     writes.length > 0 ? await collections.players.bulkWrite(writes) : { matchedCount: 0 }
 
   logger.info(`backfilled records for ${matchedCount} players`)
-}
-
-// logs.tf keys its players by steam3 id; players are stored by steam64 id.
-function toSteamId64(playerKey: string): SteamId64 | undefined {
-  try {
-    return new SteamID(playerKey).toString() as SteamId64
-  } catch {
-    logger.warn({ playerKey }, 'unexpected player key in a logs.tf log')
-    return undefined
-  }
 }
