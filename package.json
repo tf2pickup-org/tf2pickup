@@ -27,7 +27,7 @@
     "@fastify/helmet": "13.2.1",
     "@fastify/multipart": "10.1.9",
     "@fastify/otel": "1.0.2",
-    "@fastify/proxy-addr": "5.1.3",
+    "@fastify/proxy-addr": "6.0.0",
     "@fastify/rate-limit": "11.3.0",
     "@fastify/request-context": "7.0.6",
     "@fastify/secure-session": "8.4.2",
