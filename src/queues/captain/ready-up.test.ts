@@ -33,7 +33,11 @@ vi.mock('../../database/collections', () => ({
       findOne: vi.fn(async ({ queue }) => db.states.find(state => state.queue.equals(queue))),
       updateOne: vi.fn(async ({ queue }, update) => {
         const state = db.states.find(state => state.queue.equals(queue))!
-        Object.assign(state, update.$set)
+        for (const [key, value] of Object.entries(update.$set as Record<string, unknown>)) {
+          const [head, field] = key.split('.') as [keyof QueueStateModel, string?]
+          if (field) Object.assign(state[head] as object, { [field]: value })
+          else Object.assign(state, { [head]: value })
+        }
         if (update.$unset?.captainReady) delete state.captainReady
         if (update.$unset?.last) delete state.last
       }),
@@ -96,6 +100,7 @@ import { roleKey } from './role-key'
 import { leave } from './leave'
 import { readyUp } from './ready-up'
 import { readyTimeout } from './ready-timeout'
+import { draftStart } from './draft-start'
 
 const queue = {
   _id: new ObjectId() as QueueId,
@@ -103,6 +108,7 @@ const queue = {
   gamemode: Gamemode.sixes,
   readyUpTimeout: secondsToMilliseconds(40),
   readyStateTimeout: secondsToMilliseconds(60),
+  draftStartDelay: 0,
 } as QueueModel
 const auto = { ...queue, _id: new ObjectId() as QueueId, launchMode: 'auto' } as QueueModel
 const keys = captainRoles(queue.gamemode).map(roleKey)
@@ -128,6 +134,7 @@ function member(index: number): CaptainPoolModel {
 beforeEach(() => {
   vi.clearAllMocks()
   db.pool = Array.from({ length: 12 }, (_, index) => member(index))
+  queue.draftStartDelay = 0
   db.queues = [queue, auto]
   db.states = [
     { queue: queue._id, state: QueueState.waiting },
@@ -285,5 +292,37 @@ describe('captain ready-up lifecycle', () => {
     expect(collections.captainPool.deleteMany).not.toHaveBeenCalled()
     expect(tasks.cancel).not.toHaveBeenCalled()
     expect(emit).not.toHaveBeenCalled()
+  })
+
+  it('holds the draft off for the start delay, then starts it with whoever is in', async () => {
+    queue.draftStartDelay = secondsToMilliseconds(10)
+    const token = await startReady()
+    for (const member of db.pool.filter(member => !member.ready))
+      await readyUp(queue._id, member.player.steamId)
+    expect(runtime().state).toBe(QueueState.ready)
+    const countdown = runtime().captainReady!.draftCountdown!
+    expect(countdown.deadline.getTime() - countdown.startedAt.getTime()).toBe(
+      secondsToMilliseconds(10),
+    )
+    const scheduled = vi
+      .mocked(tasks.schedule)
+      .mock.calls.find(([name]) => name === 'queue/captain:draftStart')!
+    expect(scheduled[2]).toEqual({ queue: queue._id, token })
+    expect(scheduled[1]).toBeGreaterThan(secondsToMilliseconds(9))
+    expect(scheduled[1]).toBeLessThanOrEqual(secondsToMilliseconds(10))
+    expect(tasks.cancel).toHaveBeenCalledWith('queue/captain:readyStateTimeout', {
+      queue: queue._id,
+    })
+
+    await readyTimeout(queue._id, token, 'state')
+    expect(runtime().state).toBe(QueueState.ready)
+
+    db.pool.push({ ...member(12), ready: true })
+    await draftStart(queue._id, 'stale')
+    expect(runtime().state).toBe(QueueState.ready)
+    await draftStart(queue._id, token)
+    expect(runtime().state).toBe(QueueState.drafting)
+    expect(db.pool).toHaveLength(13)
+    expect(db.pool.every(member => member.locked)).toBe(true)
   })
 })

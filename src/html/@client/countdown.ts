@@ -1,5 +1,6 @@
 import { secondsToMilliseconds } from 'date-fns'
 import { formatCountdown } from '../../shared/format-countdown.js'
+import { formatSecondsCountdown } from '../../shared/format-seconds-countdown.js'
 import htmx from './htmx.js'
 
 const attrName = 'data-countdown'
@@ -23,7 +24,10 @@ function maybeInit(element: Element) {
   const startedAt = Date.now()
   internalData.countdownInterval = setInterval(() => {
     const ms = Math.max(initialMs - (Date.now() - startedAt), 0)
-    element.textContent = formatCountdown(ms)
+    element.textContent =
+      element.dataset['countdownUnit'] === 'seconds'
+        ? formatSecondsCountdown(ms)
+        : formatCountdown(ms)
     if (ms <= 0) {
       clearInterval(internalData.countdownInterval)
       delete internalData.countdownInterval

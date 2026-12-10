@@ -14,6 +14,7 @@ const queueTabs: Record<keyof QueueConfiguration, '' | '/timers' | null> = {
   readyUpTimeout: '/timers',
   readyStateTimeout: '/timers',
   pickTimeout: '/timers',
+  draftStartDelay: '/timers',
   mapCooldown: null,
 }
 
@@ -24,6 +25,7 @@ function isShownFor(
 ): boolean {
   switch (field) {
     case 'pickTimeout':
+    case 'draftStartDelay':
       return queue.launchMode === 'captain'
     case 'skillThreshold':
       return queue.launchMode === 'auto' && gamemodeConfigs[queue.gamemode].autoBalance

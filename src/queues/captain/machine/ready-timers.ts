@@ -18,5 +18,6 @@ export const readyTimers = {
   stop: async (queue: QueueId) => {
     await tasks.cancel('queue/captain:readyUpTimeout', { queue })
     await tasks.cancel('queue/captain:readyStateTimeout', { queue })
+    await tasks.cancel('queue/captain:draftStart', { queue })
   },
 } as const

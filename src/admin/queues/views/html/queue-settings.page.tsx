@@ -276,8 +276,9 @@ function MapsTab(props: { queue: QueueModel }) {
 function TimersTab(props: { queue: QueueModel }) {
   const { queue } = props
   const units = ['seconds', 'minutes'] as const
-  const defaultLabel = (field: 'readyUpTimeout' | 'readyStateTimeout' | 'pickTimeout') =>
-    durationUnit.label(queueSettingDefault(queue, field) as number)
+  const defaultLabel = (
+    field: 'readyUpTimeout' | 'readyStateTimeout' | 'pickTimeout' | 'draftStartDelay',
+  ) => durationUnit.label(queueSettingDefault(queue, field) as number)
 
   return (
     <form
@@ -318,6 +319,24 @@ function TimersTab(props: { queue: QueueModel }) {
             min={1}
           />
         </SettingRow>
+
+        {queue.launchMode === 'captain' && (
+          <SettingRow
+            label="Draft start delay"
+            for="draftStartDelay"
+            queueSetting={{ queue, field: 'draftStartDelay' }}
+            defaultLabel={defaultLabel('draftStartDelay')}
+            description="How long to wait after everybody readies up before the draft starts. Players joining meanwhile are ready straight away and join the draft too."
+          >
+            <DurationInput
+              id="draftStartDelay"
+              name="draftStartDelay"
+              valueMs={queue.draftStartDelay}
+              units={units}
+              min={0}
+            />
+          </SettingRow>
+        )}
 
         {queue.launchMode === 'captain' && (
           <SettingRow

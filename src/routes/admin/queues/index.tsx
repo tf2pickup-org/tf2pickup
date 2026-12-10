@@ -110,6 +110,8 @@ export default routes(async app => {
             readyStateTimeoutUnit: z.enum(durationUnit.all).default('seconds'),
             pickTimeout: z.coerce.number().positive().optional(),
             pickTimeoutUnit: z.enum(durationUnit.all).default('seconds'),
+            draftStartDelay: z.coerce.number().nonnegative().optional(),
+            draftStartDelayUnit: z.enum(durationUnit.all).default('seconds'),
           }),
         },
       },
@@ -128,6 +130,14 @@ export default routes(async app => {
               ...(body.pickTimeout === undefined
                 ? {}
                 : { pickTimeout: durationUnit.toMs(body.pickTimeout, body.pickTimeoutUnit) }),
+              ...(body.draftStartDelay === undefined
+                ? {}
+                : {
+                    draftStartDelay: durationUnit.toMs(
+                      body.draftStartDelay,
+                      body.draftStartDelayUnit,
+                    ),
+                  }),
             },
             request.user!.player.steamId,
           )
