@@ -1,5 +1,32 @@
 # Changelog
 
+# [5.0.0-alpha.7](https://github.com/tf2pickup-org/tf2pickup/compare/5.0.0-alpha.6...5.0.0-alpha.7) (2026-12-10)
+
+### Bug Fixes
+
+* **html:** keep the snackbar readable at phone width ([#1074](https://github.com/tf2pickup-org/tf2pickup/issues/1074)) ([ab2dafb](https://github.com/tf2pickup-org/tf2pickup/commit/ab2dafbd9bf2801e21f3176e358fcb92257ccf79))
+* **logs:** stop logging the full game object ([#1086](https://github.com/tf2pickup-org/tf2pickup/issues/1086)) ([eb00907](https://github.com/tf2pickup-org/tf2pickup/commit/eb009077c05cb076b52dbadf32105eaa186dd172))
+* **players:** match stat tile colors to the design ([#1075](https://github.com/tf2pickup-org/tf2pickup/issues/1075)) ([3c9b7d3](https://github.com/tf2pickup-org/tf2pickup/commit/3c9b7d37d64848cb4add87243eda1358d270e170))
+* **players:** restyle the add ban/chat mute form ([#1077](https://github.com/tf2pickup-org/tf2pickup/issues/1077)) ([3a5dfac](https://github.com/tf2pickup-org/tf2pickup/commit/3a5dfaca0b00c2a773bc88549d0340f5ab8a96df))
+* **players:** store profile stats on the player so the stats tab loads fast ([#1081](https://github.com/tf2pickup-org/tf2pickup/issues/1081)) ([28bbfce](https://github.com/tf2pickup-org/tf2pickup/commit/28bbfce7851cfaa7efcc7cd1a97a36c7ccfa5f83))
+* **queues:** center the mobile queue counters ([#1073](https://github.com/tf2pickup-org/tf2pickup/issues/1073)) ([9471d2c](https://github.com/tf2pickup-org/tf2pickup/commit/9471d2c0f13e05e9a2f4e895042406c1204370fe))
+* **queues:** keep captain sign-up pool size stable ([#1078](https://github.com/tf2pickup-org/tf2pickup/issues/1078)) ([7a19293](https://github.com/tf2pickup-org/tf2pickup/commit/7a19293cf944d3648db4241e012c5800790fc4a8))
+
+### Features
+
+* add robots.txt ([#1076](https://github.com/tf2pickup-org/tf2pickup/issues/1076)) ([b2f0fe4](https://github.com/tf2pickup-org/tf2pickup/commit/b2f0fe4d337c6804dad0f97bc92afd95e6be691b))
+* **queues:** add a draft start delay to captain queues ([#1087](https://github.com/tf2pickup-org/tf2pickup/issues/1087)) ([1715a04](https://github.com/tf2pickup-org/tf2pickup/commit/1715a046bbc9f302ece3a82b31e431715c94cc1b))
+
+### Dependencies
+
+* @fastify/helmet to v13.2.1 ([673f148](https://github.com/tf2pickup-org/tf2pickup/commit/673f14849a9ed54a6ac07572c32b2a62c6c7672a))
+* @fastify/request-context to v7.0.6 ([#1084](https://github.com/tf2pickup-org/tf2pickup/issues/1084)) ([1ec8590](https://github.com/tf2pickup-org/tf2pickup/commit/1ec85900ab56c8dcb26787056d38f6f48cf91490))
+* @fastify/websocket to v11.3.8 ([5f051cc](https://github.com/tf2pickup-org/tf2pickup/commit/5f051ccd006bd0f63d48ea2578cd07168d472121))
+* marked to v18.4.0 ([4d3c762](https://github.com/tf2pickup-org/tf2pickup/commit/4d3c7623a116889578d963cc771c2d59dd37b68b))
+* mongodb to v7.10.0 ([62cfa17](https://github.com/tf2pickup-org/tf2pickup/commit/62cfa17dbe45201746a6c04eb352eb6b4a9ab937))
+* opentelemetry-js monorepo ([2b88d16](https://github.com/tf2pickup-org/tf2pickup/commit/2b88d16f517bed65f7476b5a9e45616e12f06b01))
+* opentelemetry-js-contrib monorepo ([90bd20c](https://github.com/tf2pickup-org/tf2pickup/commit/90bd20c97f8fe897d3304b046393a85d537fdcc6))
+
 # [5.0.0-alpha.6](https://github.com/tf2pickup-org/tf2pickup/compare/5.0.0-alpha.5...5.0.0-alpha.6) (2026-12-03)
 
 ### Bug Fixes
