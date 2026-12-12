@@ -33,6 +33,8 @@ export async function GamePage(props: { number: GameNumber }) {
     'score',
     'connectString',
     'stvConnectString',
+    'sdrConnectString',
+    'sdrStvConnectString',
   ])
   const actor = user?.player.steamId
   return (

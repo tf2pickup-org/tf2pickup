@@ -8,7 +8,12 @@ export async function configure(number: GameNumber, logSecret: string) {
     async () =>
       await applyTransition('configure', number, runningGameStates, {
         $set: { state: GameState.configuring, logSecret },
-        $unset: { connectString: 1, stvConnectString: 1 },
+        $unset: {
+          connectString: 1,
+          stvConnectString: 1,
+          sdrConnectString: 1,
+          sdrStvConnectString: 1,
+        },
       }),
   )
 }
