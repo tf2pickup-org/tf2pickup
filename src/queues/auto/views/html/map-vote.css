@@ -30,7 +30,7 @@
       border-color: var(--color-zinc-400);
     }
 
-    &[aria-checked='true'] {
+    &[aria-pressed='true'] {
       border: 3px solid var(--color-zinc-200);
       padding: 10px;
     }
