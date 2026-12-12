@@ -157,14 +157,14 @@ function RoleColumn(props: {
     <>
       <RoleCheckbox {...props} />
       <GameClassIcon gameClass={role.gameClass} size={18} />
-      <h2 class="min-w-0 flex-1 truncate font-bold text-white" safe>
+      <h2 class="min-w-0 flex-1 truncate font-bold text-white max-lg:text-sm" safe>
         {role.name}
       </h2>
       <span class="text-zinc-500">{members.length}/2</span>
     </>
   )
   const headerClass =
-    'flex h-[54px] items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-[15px] has-checked:border-zinc-600'
+    'flex h-[54px] items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-[15px] has-checked:border-zinc-600 max-lg:gap-1 max-lg:px-2'
   return (
     <div id={props.id} class="flex min-w-0 flex-col gap-2" data-role={key}>
       {interactive ? (
@@ -239,7 +239,7 @@ function RoleCheckbox(props: {
       />
       {!!blocker && (
         <>
-          <IconLock size={14} />
+          <IconLock size={14} class="max-lg:absolute max-lg:left-5 max-lg:-translate-x-1/2" />
           <span class="tooltip whitespace-nowrap" safe>
             {blocker}
           </span>
