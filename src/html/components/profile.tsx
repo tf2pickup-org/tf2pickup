@@ -61,13 +61,25 @@ export async function Profile(player: PickDeep<PlayerModel, 'steamId' | 'name' |
       </div>
       <script type="module">{`
         const profile = document.getElementById('profile');
-        const closeProfileMenu = () => delete profile.dataset.open;
-        document.getElementById('open-profile-menu-button').addEventListener('click', event => {
+        const trigger = document.getElementById('open-profile-menu-button');
+        trigger.addEventListener('click', event => {
           event.preventDefault();
-          if (profile.dataset.open === undefined) {
-            profile.dataset.open = '';
-            setTimeout(() => document.body.addEventListener('click', closeProfileMenu, { once: true }));
-          }
+          if (profile.dataset.open !== undefined) return;
+
+          profile.dataset.open = '';
+          const controller = new AbortController();
+          const { signal } = controller;
+          const closeProfileMenu = () => {
+            delete profile.dataset.open;
+            controller.abort();
+          };
+          document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+              closeProfileMenu();
+              trigger.focus();
+            }
+          }, { signal });
+          setTimeout(() => document.body.addEventListener('click', closeProfileMenu, { signal }));
         });
       `}</script>
     </>
