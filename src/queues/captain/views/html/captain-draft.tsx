@@ -191,6 +191,11 @@ function CaptainDraftBoard(props: DraftProps) {
                   >
                     {nameOf(view, pick.player)}
                   </span>
+                  {pick.how === 'timedOut' && (
+                    <span class="text-xs text-zinc-500" title="The captain's time ran out">
+                      auto-picked
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div
