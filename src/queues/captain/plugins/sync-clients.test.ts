@@ -8,7 +8,7 @@ vi.mock('../../../events', () => ({
   events: { on: (name: string, run: (event: unknown) => Promise<void>) => handlers.set(name, run) },
 }))
 vi.mock('../../../utils/safe', () => ({ safe: (run: unknown) => run }))
-vi.mock('../../page', () => ({ queuePage: { update: vi.fn() } }))
+vi.mock('../../page', () => ({ queuePage: { update: vi.fn(), updateAll: vi.fn() } }))
 vi.mock('../../get', () => ({ get: vi.fn() }))
 vi.mock('../../get-state', () => ({ getState: vi.fn() }))
 vi.mock('../get-pool', () => ({ getPool: vi.fn() }))
@@ -81,12 +81,20 @@ it('closes all remaining members dialogs on ready-state exit', async () => {
   expect(await sends[0]!.render()).toBe('close')
 })
 
-it('closes a departed members dialog even though they are no longer in the pool', async () => {
-  await handlers.get('queue/captainPool:left')!({ queue, player: unready })
-  expect(sends[0]!.filter).toEqual({ player: unready })
-  expect(sends[0]!.options).toEqual({ key: 'ready-up-dialog' })
-  expect(getPool).not.toHaveBeenCalled()
-})
+it.each(['queue/captainPool:left', 'queue:playerKicked'])(
+  'closes the dialog and refreshes membership and pre-ready for the departing player on %s',
+  async event => {
+    await handlers.get(event)!({ queue, player: unready })
+    expect(queuePage.updateAll).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      { membership: true, preReady: true },
+      { players: [unready] },
+    )
+    expect(sends[0]!.filter).toEqual({ player: unready })
+    expect(sends[0]!.options).toEqual({ key: 'ready-up-dialog' })
+    expect(getPool).not.toHaveBeenCalled()
+  },
+)
 
 it('updates only the queue identified by the captain pool event', async () => {
   await handlers.get('queue/captainPool:updated')!({ queue })

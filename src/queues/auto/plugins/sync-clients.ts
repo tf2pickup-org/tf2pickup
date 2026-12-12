@@ -64,11 +64,6 @@ export default fp(
     events.on('player/ban:added', updateBans)
     events.on('player/ban:revoked', updateBans)
 
-    events.on('queue:playerKicked', async ({ player }) => {
-      const close = await ReadyUpDialog.close()
-      app.gateway.to({ player }).send(() => close, { key: 'ready-up-dialog' })
-    })
-
     events.on(
       'queue/slots:updated',
       safe(async ({ queue, slots }) => {
