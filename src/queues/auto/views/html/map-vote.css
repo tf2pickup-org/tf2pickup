@@ -105,9 +105,10 @@
   .map-reroll-caption {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    gap: 2px 8px;
     color: var(--color-zinc-200);
     font-size: 24px;
     font-weight: 700;
