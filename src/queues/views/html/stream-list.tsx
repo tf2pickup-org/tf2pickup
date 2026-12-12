@@ -14,14 +14,14 @@ export async function StreamList() {
   const rest = streams.slice(featuredCount)
 
   return (
-    <div class="flex flex-col gap-4" id="stream-list">
+    <div class="@container flex flex-col gap-3.5" id="stream-list">
       <h2 class="text-2xl font-bold text-white">Now streaming</h2>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 items-start gap-4 @lg:grid-cols-2 @5xl:grid-cols-4">
         {featured.map(stream => (
           <FeaturedStream {...stream} />
         ))}
         {rest.length > 0 && (
-          <div class="flex flex-col gap-2">
+          <div class="flex flex-col gap-[9px]">
             {rest.map(stream => (
               <CompactStream {...stream} />
             ))}
@@ -36,19 +36,25 @@ function FeaturedStream(props: StreamModel) {
   const thumbnail = props.thumbnailUrl.replace('{width}', '177').replace('{height}', '100')
   return (
     <a
-      class="stream-link flex flex-row gap-6 rounded-lg p-2.5"
+      class="stream-link flex min-h-30 items-center gap-6 rounded-lg p-[9px]"
       href={`https://www.twitch.tv/${props.userName}`}
       target="_blank"
       rel="noreferrer"
       data-umami-event="watch-stream"
       data-umami-event-streamer={props.userName}
     >
-      <img src={thumbnail} alt="stream thumbnail" class="rounded-xs" width="177" height="100" />
-      <div class="flex flex-col justify-center font-medium text-zinc-200">
-        <span class="text-lg" safe>
+      <img
+        src={thumbnail}
+        alt="stream thumbnail"
+        class="h-auto max-w-[52%] rounded-xs"
+        width="177"
+        height="100"
+      />
+      <div class="flex flex-col gap-2 font-medium text-zinc-200">
+        <span class="text-lg leading-none wrap-anywhere" safe>
           {props.userName}
         </span>
-        <span class="flex flex-row items-end gap-1.5 text-sm">
+        <span class="flex flex-row items-center gap-1.5 text-sm leading-[18px]">
           <IconEye size={18} />
           {props.viewerCount}
         </span>
@@ -63,7 +69,7 @@ function FeaturedStream(props: StreamModel) {
 function CompactStream(props: StreamModel) {
   return (
     <a
-      class="stream-link flex flex-row items-center justify-between gap-4 rounded-lg px-4 py-2.5"
+      class="stream-link flex h-[34px] items-center justify-between gap-4 rounded-lg pr-2 pl-[11px]"
       href={`https://www.twitch.tv/${props.userName}`}
       target="_blank"
       rel="noreferrer"
@@ -73,7 +79,7 @@ function CompactStream(props: StreamModel) {
       <span class="truncate text-lg font-medium text-zinc-200" safe>
         {props.userName}
       </span>
-      <span class="flex shrink-0 flex-row items-center gap-1.5 text-sm font-medium text-zinc-200">
+      <span class="flex shrink-0 flex-row items-center gap-1 text-sm font-medium text-zinc-200">
         <IconEye size={18} />
         {props.viewerCount}
       </span>
