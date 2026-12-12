@@ -1,6 +1,6 @@
 import type { Children } from '@kitajs/html'
 import type { GameNumber } from '../../../database/models/game.model'
-import { IconCheck, IconCopy } from '../../../html/components/icons'
+import { IconBrandSteam, IconCheck, IconCopy, IconServer } from '../../../html/components/icons'
 
 export async function ConnectString(props: {
   connectString?: string | undefined
@@ -32,7 +32,17 @@ export async function ConnectString(props: {
 
   return (
     <div class="connect-string">
-      {props.route && <span class="text-xs font-semibold text-zinc-400">{props.route}</span>}
+      {props.route && (
+        <span
+          class="shrink-0 text-zinc-400"
+          title={
+            props.route === 'Direct' ? 'Direct server connection' : 'Steam Datagram Relay (SDR)'
+          }
+          aria-hidden="true"
+        >
+          {props.route === 'Direct' ? <IconServer size={20} /> : <IconBrandSteam size={20} />}
+        </span>
+      )}
       <div class="content" aria-label={props.ariaLabel} aria-readonly>
         {props.children}
       </div>

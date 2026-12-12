@@ -101,6 +101,12 @@ describe('SDR connect strings', () => {
     vi.mocked(configuration.get).mockResolvedValue(HideServerInfoMode.never)
     const html = await ConnectInfo({ game, actor })
     const rows = parse(html).querySelectorAll('.connect-string')
+    expect(
+      rows[0]?.querySelector('[title="Direct server connection"] .icon-tabler-server'),
+    ).toBeTruthy()
+    expect(
+      rows[1]?.querySelector('[title="Steam Datagram Relay (SDR)"] .icon-tabler-brand-steam'),
+    ).toBeTruthy()
     expect(rows.map(row => row.querySelector('button')?.getAttribute('copy-to-clipboard'))).toEqual(
       [direct, relay],
     )
