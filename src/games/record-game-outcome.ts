@@ -1,3 +1,4 @@
+import { format } from 'date-fns'
 import type { Tf2ClassName } from '../shared/types/tf2-class-name'
 import type { SteamId64 } from '../shared/types/steam-id-64'
 import { type PlayerElo } from '../database/models/player.model'
@@ -52,11 +53,15 @@ export async function recordGameOutcome(game: GameModel): Promise<void> {
     )
   }
 
+  // Attribute activity to the launch day, but count only the final roster of completed
+  // games so the profile heatmap and totalGames always use the same outcomes.
+  const day = format(game.events[0].at, 'yyyy-MM-dd')
   await Promise.all(
     game.slots.map(async slot => {
       await players.update(slot.player, {
         $inc: {
           'stats.totalGames': 1,
+          [`stats.activity.${day}`]: 1,
           [`stats.gamesByClass.${game.gamemode}.${slot.gameClass}`]: 1,
         },
       })

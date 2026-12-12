@@ -12,7 +12,7 @@ vi.mock('../database/collections', () => ({
   collections: { players: { find: mocks.find, findOne: mocks.findOne } },
 }))
 vi.mock('../players', () => ({ players: { update: mocks.update } }))
-const at = new Date('2026-01-01')
+const at = new Date(2026, 0, 1, 23, 30)
 const endedAt = new Date(at.getTime() + minutesToMilliseconds(60))
 const match = {
   number: 7,
@@ -67,7 +67,11 @@ it('records a finished captain game separately, before incrementing shared stats
     },
   })
   expect(calls[2]![1]).toEqual({
-    $inc: { 'stats.totalGames': 1, 'stats.gamesByClass.6v6.scout': 1 },
+    $inc: {
+      'stats.totalGames': 1,
+      'stats.activity.2026-01-01': 1,
+      'stats.gamesByClass.6v6.scout': 1,
+    },
   })
 })
 

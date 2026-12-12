@@ -26,6 +26,7 @@ function endedGame(): GameModel {
     number: 5,
     gamemode: Gamemode.sixes,
     state: GameState.ended,
+    events: [{ event: 'created', at: new Date(2026, 2, 5) }],
     slots: [
       { player: p1, gameClass: 'scout' },
       { player: p2, gameClass: 'soldier' },
@@ -73,27 +74,27 @@ it('reads counts and persists ELO before incrementing stats', async () => {
   expect(eloIdx).toBeLessThan(firstStats)
 })
 
-it('increments totalGames and gamesByClass once per slot', async () => {
+it('increments daily activity with totalGames and gamesByClass once per final slot', async () => {
   await recordGameOutcome(endedGame())
 
   expect(mockPlayersUpdate).toHaveBeenCalledWith(p1, {
     $inc: {
       'stats.totalGames': 1,
+      'stats.activity.2026-03-05': 1,
       'stats.gamesByClass.6v6.scout': 1,
     },
   })
   expect(mockPlayersUpdate).toHaveBeenCalledWith(p2, {
     $inc: {
       'stats.totalGames': 1,
+      'stats.activity.2026-03-05': 1,
       'stats.gamesByClass.6v6.soldier': 1,
     },
   })
 })
 
-it('is a no-op for a game that did not end normally', async () => {
-  const interrupted = { ...endedGame(), state: GameState.interrupted } as GameModel
-
-  await recordGameOutcome(interrupted)
+it.each([GameState.interrupted, GameState.started])('ignores a %s game', async state => {
+  await recordGameOutcome({ ...endedGame(), state })
 
   expect(mockFindOne).not.toHaveBeenCalled()
   expect(mockCalculateEloUpdates).not.toHaveBeenCalled()
