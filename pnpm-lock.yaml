@@ -206,8 +206,8 @@ importers:
         specifier: 6.2.2
         version: 6.2.2
       '@fastify/flash':
-        specifier: 6.0.6
-        version: 6.0.6
+        specifier: 6.0.7
+        version: 6.0.7
       '@fastify/formbody':
         specifier: 9.0.2
         version: 9.0.2
@@ -851,8 +851,8 @@ packages:
   '@fastify/fast-json-stringify-compiler@5.0.3':
     resolution: {integrity: sha512-uik7yYHkLr6fxd8hJSZ8c+xF4WafPK+XzneQDPU+D10r5X19GW8lJcom2YijX2+qtFF1ENJlHXKFM9ouXNJYgQ==}
 
-  '@fastify/flash@6.0.6':
-    resolution: {integrity: sha512-U5XULQoE9x8MZ9gmgn3FpuE23kfrsz8rJVLREjwbux6JfRV05kdoac01yC12grUBbNRPAE4a2Tl5oKvzH8Pq9w==}
+  '@fastify/flash@6.0.7':
+    resolution: {integrity: sha512-Xj/4Wekzd4AbHcH84Ov6IJBBT7WgUVWsOh78L7GWPwtQu0k/pX/pzs8AtLWSHaqHjvVA8b+/uqFa0eRbvkIpog==}
 
   '@fastify/formbody@9.0.2':
     resolution: {integrity: sha512-VJdbcbFlsp7xTAY5/Qrc8SZPyuke0YymWCe11INALPTQfRh2+0y1lnaosJwWIN7GtFfcBa+RBo4VnhxjW2kDNQ==}
@@ -4793,7 +4793,7 @@ snapshots:
     dependencies:
       fast-json-stringify: 6.3.0
 
-  '@fastify/flash@6.0.6':
+  '@fastify/flash@6.0.7':
     dependencies:
       fastify-plugin: 6.0.1
 
