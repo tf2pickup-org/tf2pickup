@@ -3,11 +3,18 @@ import type { GameNumber } from '../../database/models/game.model'
 import { logger } from '../../logger'
 import { tasks } from '../../tasks'
 import { findGameChannel } from './find-game-channel'
+import { isMumble } from './is-mumble'
 import { mumbleVoiceServer } from './mumble-voice-server'
 
 export async function remove(gameNumber: GameNumber) {
+  if (!(await isMumble())) {
+    return
+  }
+
   if (!(await mumbleVoiceServer.gamesChannel())) {
-    throw new Error(`mumble client not connected`)
+    logger.warn({ gameNumber }, 'mumble games channel unavailable, retrying cleanup in one minute')
+    await tasks.schedule('mumble.cleanupChannel', minutesToMilliseconds(1), { gameNumber })
+    return
   }
 
   const channel = await findGameChannel(gameNumber)
