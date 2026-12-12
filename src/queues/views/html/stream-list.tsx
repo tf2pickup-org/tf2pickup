@@ -14,9 +14,9 @@ export async function StreamList() {
   const rest = streams.slice(featuredCount)
 
   return (
-    <div class="flex flex-col gap-4" id="stream-list">
+    <div class="@container flex flex-col gap-4" id="stream-list">
       <h2 class="text-2xl font-bold text-white">Now streaming</h2>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-4 @lg:grid-cols-2 @5xl:grid-cols-4">
         {featured.map(stream => (
           <FeaturedStream {...stream} />
         ))}
@@ -36,16 +36,22 @@ function FeaturedStream(props: StreamModel) {
   const thumbnail = props.thumbnailUrl.replace('{width}', '177').replace('{height}', '100')
   return (
     <a
-      class="stream-link flex flex-row gap-6 rounded-lg p-2.5"
+      class="stream-link flex flex-row items-center gap-3 rounded-lg p-2.5"
       href={`https://www.twitch.tv/${props.userName}`}
       target="_blank"
       rel="noreferrer"
       data-umami-event="watch-stream"
       data-umami-event-streamer={props.userName}
     >
-      <img src={thumbnail} alt="stream thumbnail" class="rounded-xs" width="177" height="100" />
-      <div class="flex flex-col justify-center font-medium text-zinc-200">
-        <span class="text-lg" safe>
+      <img
+        src={thumbnail}
+        alt="stream thumbnail"
+        class="h-auto max-w-1/2 rounded-xs"
+        width="177"
+        height="100"
+      />
+      <div class="flex flex-col font-medium text-zinc-200">
+        <span class="text-lg wrap-anywhere" safe>
           {props.userName}
         </span>
         <span class="flex flex-row items-end gap-1.5 text-sm">
