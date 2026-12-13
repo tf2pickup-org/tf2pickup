@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { minutesToMilliseconds } from 'date-fns'
 import type { Acl } from '@tf2pickup-org/mumble-client'
 import { PlayerConnectionStatus, SlotStatus } from '../../database/models/game-slot.model'
 import { GameState, type GameModel, type GameNumber } from '../../database/models/game.model'
@@ -118,7 +119,7 @@ vi.mock('../../database/collections', () => {
 })
 vi.mock('../../games', () => ({ games: { update: vi.fn() } }))
 vi.mock('../../tasks', () => ({ tasks: { schedule: vi.fn() } }))
-vi.mock('../../logger', () => ({ logger: { info: vi.fn(), debug: vi.fn() } }))
+vi.mock('../../logger', () => ({ logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn() } }))
 
 import { gameVoice } from '.'
 import { games } from '../../games'
@@ -348,6 +349,27 @@ describe('gameVoice', () => {
   })
 
   describe('remove()', () => {
+    it('stops retrying if Mumble has been disabled since the game ended', async () => {
+      db.config['games.voice_server_type'] = VoiceServerType.none
+      fake.server.connected = false
+
+      await gameVoice.remove(5 as GameNumber)
+
+      expect(tasks.schedule).toHaveBeenCalledTimes(0)
+    })
+
+    it('retries cleanup in one minute when the games channel is unavailable', async () => {
+      fake.server.connected = false
+
+      await gameVoice.remove(5 as GameNumber)
+
+      expect(tasks.schedule).toHaveBeenCalledExactlyOnceWith(
+        'mumble.cleanupChannel',
+        minutesToMilliseconds(1),
+        { gameNumber: 5 },
+      )
+    })
+
     it('removes an empty game channel', async () => {
       await openChannels()
       await gameVoice.remove(5 as GameNumber)
