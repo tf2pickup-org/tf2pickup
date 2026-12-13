@@ -38,6 +38,7 @@ import type { QueueId, QueueModel } from '../../database/models/queue.model'
 import { QueueState } from '../../database/models/queue-state.model'
 import { applyEscalatingCooldown } from '../../games/apply-escalating-cooldown'
 import type { SteamId64 } from '../../shared/types/steam-id-64'
+import { preReady } from '../../pre-ready'
 import { get } from '../get'
 import { cancelDraft } from './cancel-draft'
 import { captainMachine } from './machine'
@@ -62,6 +63,8 @@ describe('cancelDraft()', () => {
       state.queueState = phase
       await cancelDraft(queue, red)
 
+      expect(preReady.cancel).toHaveBeenCalledExactlyOnceWith(red)
+      expect(preReady.cancel).toHaveBeenCalledBefore(vi.mocked(captainMachine.toWaiting))
       expect(captainMachine.toWaiting).toHaveBeenCalledExactlyOnceWith(settings, emit, {
         draft: state.draft,
         remove: [red],
@@ -89,6 +92,7 @@ describe('cancelDraft()', () => {
   ])('refuses %s without changing anything', async (_name, actor, phase, message) => {
     state.queueState = phase
     await expect(cancelDraft(queue, actor)).rejects.toThrow(message)
+    expect(preReady.cancel).toHaveBeenCalledTimes(0)
     expect(captainMachine.toWaiting).not.toHaveBeenCalled()
     expect(applyEscalatingCooldown).not.toHaveBeenCalled()
   })

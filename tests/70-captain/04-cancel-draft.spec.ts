@@ -97,6 +97,9 @@ test.describe('cancelling a captain draft @multi-queue', () => {
     await expect(pages[5]!.locator('#captain-pool input[type=checkbox]').first()).toBeVisible()
     await expect(other.getByRole('button', { name: 'Cancel draft' })).toHaveCount(0)
     await expect(captain.getByText('Cancelled a captain draft')).toBeVisible()
+    const preReady = captain.getByRole('button', { name: 'Pre-ready up' })
+    await expect(preReady).toHaveAttribute('aria-pressed', 'false')
+    await expect(preReady).toBeDisabled()
     await expect(
       captain.locator(`#captain-pool [data-player="${captainUser.steamId}"]`),
     ).toHaveCount(0)

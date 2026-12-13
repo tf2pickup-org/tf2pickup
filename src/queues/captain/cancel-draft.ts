@@ -34,6 +34,7 @@ export async function cancelDraft(queue: QueueId, actor: SteamId64) {
     }
 
     const captain = await collections.captainPool.findOne({ queue, 'player.steamId': actor })
+    await preReady.cancel(actor)
     // the cooldown ban would remove the captain anyway; do it here, inside the lock
     await captainMachine.toWaiting(settings, emit, { draft, remove: [actor] })
     captainDraftMetrics.aborted.add(1, { reason: 'cancelled' })
@@ -45,6 +46,5 @@ export async function cancelDraft(queue: QueueId, actor: SteamId64) {
     })
   })
 
-  await preReady.cancel(actor)
   await applyEscalatingCooldown(actor, 'Cancelled a captain draft')
 }

@@ -5,6 +5,7 @@ import { queuePage } from '../../page'
 import { get } from '../../get'
 import { getState } from '../../get-state'
 import { getPool } from '../get-pool'
+import type { SteamId64 } from '../../../shared/types/steam-id-64'
 import { QueueState } from '../../../database/models/queue-state.model'
 import { ReadyUpDialog } from '../../views/html/ready-up-dialog'
 
@@ -17,10 +18,19 @@ export default fp(
         await queuePage.update(app.gateway, queue, { captainPool: true, counts: true })
       }),
     )
-    events.on('queue/captainPool:left', async ({ player }) => {
+    const playerRemoved = safe(async ({ player }: { player: SteamId64 }) => {
       const close = await ReadyUpDialog.close()
       app.gateway.to({ player }).send(() => close, { key: 'ready-up-dialog' })
+      await queuePage.updateAll(
+        app.gateway,
+        { membership: true, preReady: true },
+        { players: [player] },
+      )
     })
+    events.on('queue/captainPool:left', playerRemoved)
+    // Both launch modes emit this event when the server removes a player.
+    events.on('queue:playerKicked', playerRemoved)
+
     events.on(
       'queue/state:updated',
       safe(async ({ queue, state }) => {
