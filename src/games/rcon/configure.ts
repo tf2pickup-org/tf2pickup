@@ -20,6 +20,8 @@ import { events } from '../../events'
 import { gameLifecycle } from '../lifecycle'
 import { withRcon } from './with-rcon'
 import { verifyLogTransmission } from './verify-log-transmission'
+import { getSdrDetails } from '../../serveme-tf/get-sdr-details'
+import { makeSdrConnectStrings } from '../../serveme-tf/make-sdr-connect-strings'
 import { servemeTf } from '../../serveme-tf'
 import { tf2QuickServer } from '../../tf2-quick-server'
 import type { ReservationId } from '@tf2pickup-org/serveme-tf-client'
@@ -122,9 +124,10 @@ async function doConfigure(game: GameModel, options: { signal?: AbortSignal } = 
   )
   const { signal } = options
 
-  if (game.gameServer.provider === GameServerProvider.servemeTf) {
-    await servemeTf.waitForStart(Number(game.gameServer.id) as ReservationId)
-  }
+  const reservation =
+    game.gameServer.provider === GameServerProvider.servemeTf
+      ? await servemeTf.waitForStart(Number(game.gameServer.id) as ReservationId)
+      : null
 
   if (game.gameServer.provider === GameServerProvider.tf2QuickServer) {
     if (game.gameServer.pendingTaskId) {
@@ -192,18 +195,25 @@ async function doConfigure(game: GameModel, options: { signal?: AbortSignal } = 
     })
     logger.info(game, `connect string: ${connectString}`)
 
+    const stvPassword = extractConVarValue(await rcon.send(`tv_password`))
     const stvConnectString = await makeConnectString({
       address: game.gameServer!.stvAddress ?? game.gameServer!.address,
       port: game.gameServer!.stvPort ?? extractConVarValue(await rcon.send(`tv_port`)) ?? 27020,
-      password: extractConVarValue(await rcon.send(`tv_password`)),
+      password: stvPassword,
     })
     logger.info(game, `stv connect string: ${stvConnectString}`)
 
+    const sdr = reservation ? await getSdrDetails(reservation) : null
+    const sdrStrings = await makeSdrConnectStrings(sdr, password, stvPassword)
     if (signal?.aborted) {
       throw new Error(`${signal.reason}`)
     }
 
-    const launching = await gameLifecycle.launch(game.number, { connectString, stvConnectString })
+    const launching = await gameLifecycle.launch(game.number, {
+      connectString,
+      stvConnectString,
+      ...sdrStrings,
+    })
     if (!launching) {
       throw errors.badRequest(`game #${game.number} is no longer being configured`)
     }

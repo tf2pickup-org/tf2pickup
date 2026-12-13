@@ -6,4 +6,5 @@ export async function waitForStart(reservationId: ReservationId) {
   const r = await get(reservationId)
   await r.waitForStarted()
   logger.debug({ reservationId: r.id }, `gameserver started`)
+  return r
 }

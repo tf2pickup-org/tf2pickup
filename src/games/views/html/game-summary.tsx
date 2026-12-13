@@ -17,6 +17,8 @@ export function GameSummary(props: {
     | 'state'
     | 'connectString'
     | 'stvConnectString'
+    | 'sdrConnectString'
+    | 'sdrStvConnectString'
     | 'slots'
     | 'gameServer'
   >

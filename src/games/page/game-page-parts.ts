@@ -67,6 +67,8 @@ export function gamePageParts(game: GameModel): GamePagePart[] {
         before.state !== after.state ||
         before.connectString !== after.connectString ||
         before.stvConnectString !== after.stvConnectString ||
+        before.sdrConnectString !== after.sdrConnectString ||
+        before.sdrStvConnectString !== after.sdrStvConnectString ||
         after.slots.flatMap(slot => {
           const beforeSlot = before.slots.find(({ id }) => id === slot.id)
           return connectionChanged(beforeSlot, slot)

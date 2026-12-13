@@ -86,3 +86,39 @@ describe('ConnectInfo', () => {
     expect(connectStringText(html)).toBe('connect 192.168.1.1:27015; password abc')
   })
 })
+
+describe('SDR connect strings', () => {
+  const game = {
+    ...baseGame,
+    sdrConnectString: 'connect 169.254.1.2:30001; password abc',
+    sdrStvConnectString: 'connect 169.254.1.2:30002; password tv',
+  }
+
+  it.each([
+    [participant, game.connectString, game.sdrConnectString, game.sdrStvConnectString],
+    [spectator, game.stvConnectString, game.sdrStvConnectString, game.sdrConnectString],
+  ] as const)('offers direct and SDR copies for %s', async (actor, direct, relay, forbidden) => {
+    vi.mocked(configuration.get).mockResolvedValue(HideServerInfoMode.never)
+    const html = await ConnectInfo({ game, actor })
+    const rows = parse(html).querySelectorAll('.connect-string')
+    expect(
+      rows[0]?.querySelector('[title="Direct server connection"] .icon-tabler-server'),
+    ).toBeTruthy()
+    expect(
+      rows[1]?.querySelector('[title="Steam Datagram Relay (SDR)"] .icon-tabler-brand-steam'),
+    ).toBeTruthy()
+    expect(rows.map(row => row.querySelector('button')?.getAttribute('copy-to-clipboard'))).toEqual(
+      [direct, relay],
+    )
+    expect(rows.map(row => row.querySelector('.content')?.text.trim())).toEqual([direct, relay])
+    expect(html.includes(forbidden)).toBe(false)
+  })
+
+  it('keeps both relay commands hidden from restricted spectators', async () => {
+    vi.mocked(configuration.get).mockResolvedValue(HideServerInfoMode.always)
+    vi.mocked(players.isAdmin).mockResolvedValue(false)
+    const html = await ConnectInfo({ game, actor: spectator })
+    expect(html.includes('169.254.1.2')).toBe(false)
+    expect(connectStringText(html)).toBe('hidden')
+  })
+})
