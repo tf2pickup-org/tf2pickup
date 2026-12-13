@@ -75,7 +75,7 @@ export interface PlayerStats {
   totalGames: number
   gamesByClass: Partial<Record<Gamemode, ClassCount>>
   records?: Partial<Record<Gamemode, PlayerRecords>>
-  // Games launched per calendar day (yyyy-MM-dd in the instance's timezone), driving the
+  // Completed games by launch day (yyyy-MM-dd in the instance's timezone), driving the
   // activity heatmap on the profile. One entry per day the player played, so it stays small.
   activity?: Record<string, number>
 }
