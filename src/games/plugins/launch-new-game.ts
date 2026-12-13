@@ -33,6 +33,22 @@ export default fp(
     )
 
     app.addHook('onListen', async () => {
+      // Resume assigned games before assigning orphans so we don't configure them twice.
+      const pendingGames = await collections.games
+        .find(
+          {
+            state: { $in: [GameState.created, GameState.configuring] },
+            gameServer: { $exists: true },
+          },
+          { projection: { number: 1 } },
+        )
+        .toArray()
+
+      for (const game of pendingGames) {
+        logger.info({ gameNumber: game.number }, 'resuming configure after restart')
+        void configure(game.number)
+      }
+
       const orphanedGames = await getOrphanedGames()
       for (const game of orphanedGames) {
         try {
@@ -44,21 +60,6 @@ export default fp(
             'failed to assign server to orphaned game',
           )
         }
-      }
-
-      const pendingGames = await collections.games
-        .find({
-          state: { $in: [GameState.created, GameState.configuring] },
-          'gameServer.pendingTaskId': { $exists: true },
-        })
-        .toArray()
-
-      for (const game of pendingGames) {
-        logger.info(
-          { gameNumber: game.number, pendingTaskId: game.gameServer?.pendingTaskId },
-          'resuming configure for game with pending tf2QuickServer task',
-        )
-        void configure(game.number)
       }
     })
   },
