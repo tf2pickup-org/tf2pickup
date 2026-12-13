@@ -48,7 +48,7 @@ async function MapVoteButton(props: {
       name="votemap"
       value={props.map}
       sync-attr:disabled="#isInCurrentQueue.value === false"
-      sync-attr:aria-checked={`#mapVoteSelection.value === ${props.map}`}
+      sync-attr:aria-pressed={`#mapVoteSelection.value === ${props.map}`}
       aria-label={`Vote for map ${props.map}`}
       data-umami-event="vote-map"
       data-umami-event-map={props.map}

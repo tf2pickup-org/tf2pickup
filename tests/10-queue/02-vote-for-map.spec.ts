@@ -9,7 +9,7 @@ test('vote for map @6v6 @9v9', async ({ users }) => {
   const page = await users.byName('SlitherTuft').queuePage()
   await page.goto()
   const mapBtn = page.voteForMapButton(0)
-  expect(await mapBtn.getAttribute('aria-checked')).toBe(null)
+  await expect(mapBtn).not.toHaveAttribute('aria-pressed')
 
   await expect(mapBtn).toContainText(/^0%/)
   await expect(mapBtn).toBeDisabled()
@@ -20,17 +20,20 @@ test('vote for map @6v6 @9v9', async ({ users }) => {
 
   await mapBtn.click()
   await expect(mapBtn).toContainText(/^100%/)
-  expect(await mapBtn.getAttribute('aria-checked')).toBe('true')
+  await expect(mapBtn).toHaveAttribute('aria-pressed', 'true')
 
   const secondMapBtn = page.voteForMapButton(1)
   await expect(secondMapBtn).toContainText(/^0%/)
+  await expect(secondMapBtn).not.toHaveAttribute('aria-pressed')
   await secondMapBtn.click()
   await expect(secondMapBtn).toContainText(/^100%/)
+  await expect(secondMapBtn).toHaveAttribute('aria-pressed', 'true')
+  await expect(mapBtn).not.toHaveAttribute('aria-pressed')
   await expect(mapBtn).toContainText(/^0%/)
 
   await secondMapBtn.click()
   await expect(secondMapBtn).toContainText(/^0%/)
-  expect(await secondMapBtn.getAttribute('aria-checked')).toBe(null)
+  await expect(secondMapBtn).not.toHaveAttribute('aria-pressed')
 
   await page.leaveQueue()
   await expect(mapBtn).toBeDisabled()
