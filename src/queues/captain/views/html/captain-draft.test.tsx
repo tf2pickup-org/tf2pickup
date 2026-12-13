@@ -110,7 +110,8 @@ describe('CaptainDraft', () => {
     }).querySelector('#captain-draft-board')!
     const card = (name: string) => board.querySelector(`[title="${name}"]`)!.parentNode
     expect(card('p2').text).not.toContain('auto-picked')
-    expect(card('p3').text).toContain('auto-picked')
+    const roleLine = card('p3').querySelector('img')!.parentNode
+    expect(roleLine.text).toContain('auto-picked')
     expect(card('p4').text).not.toContain('auto-picked')
   })
 
