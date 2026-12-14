@@ -176,13 +176,23 @@ function CaptainDraftBoard(props: DraftProps) {
             {numbers.map(number => {
               const pick = view.draft.picks[number - 1]
               return pick ? (
-                <div class="flex min-h-[60px] flex-col justify-center rounded-lg border border-zinc-700 bg-zinc-800 p-2">
+                <div class="@container relative flex min-h-[60px] flex-col justify-center rounded-lg border border-zinc-700 bg-zinc-800 p-2">
                   <span class="flex items-center gap-1 text-sm font-bold text-zinc-400">
                     <GameClassIcon
                       gameClass={roles.find(role => roleKey(role) === pick.role)!.gameClass}
                       size={18}
                     />
-                    <span safe>{roleName(roles, pick.role)}</span>
+                    <span class="truncate" safe>
+                      {roleName(roles, pick.role)}
+                    </span>
+                    {pick.how === 'timedOut' && (
+                      <span
+                        class="ml-auto shrink-0 rounded bg-zinc-700 px-1 text-xs text-zinc-200 @max-[128px]:absolute @max-[128px]:-top-2 @max-[128px]:right-1"
+                        title="Auto-picked because the captain's time ran out"
+                      >
+                        auto<span class="sr-only">-picked</span>
+                      </span>
+                    )}
                   </span>
                   <span
                     class="truncate font-bold text-zinc-200"

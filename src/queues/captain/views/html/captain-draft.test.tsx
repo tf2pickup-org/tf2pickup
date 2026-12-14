@@ -97,6 +97,24 @@ describe('CaptainDraft', () => {
     expect(numbers(Tf2Team.blu)).toEqual(['Pick 2', 'Pick 3', 'Pick 6', 'Pick 7', 'Pick 10'])
   })
 
+  it('marks only picks made when the captain ran out of time', () => {
+    const view = poolView(QueueState.drafting)
+    const picks: CaptainDraftModel['picks'] = [
+      { team: Tf2Team.red, player: id(2), role: keys[0]!, at: new Date(), how: 'chosen' },
+      { team: Tf2Team.blu, player: id(3), role: keys[1]!, at: new Date(), how: 'timedOut' },
+      { team: Tf2Team.blu, player: id(4), role: keys[2]!, at: new Date(), how: 'forced' },
+    ]
+    const board = frame({
+      ...view,
+      draft: { ...view.draft!, draft: { ...draft, picks } },
+    }).querySelector('#captain-draft-board')!
+    const card = (name: string) => board.querySelector(`[title="${name}"]`)!.parentNode
+    expect(card('p2').text).not.toContain('auto-picked')
+    const roleLine = card('p3').querySelector('img')!.parentNode
+    expect(roleLine.text).toContain('auto-picked')
+    expect(card('p4').text).not.toContain('auto-picked')
+  })
+
   it('stops offering picks once the maps are being banned', () => {
     expect(statusOf(frame(poolView(QueueState.banningMaps), id(0)))).toContain('bans map 1')
   })
