@@ -1,11 +1,11 @@
-import { test as setup } from '@playwright/test'
+import { expect, test as setup } from '@playwright/test'
 import { MongoClient } from 'mongodb'
 import { resolve } from 'node:path'
 import { users } from './data'
 
 const authDir = resolve(import.meta.dirname, '.auth')
 
-setup('authenticate', async ({ browser }) => {
+setup('authenticate', async ({ playwright }) => {
   if (!process.env['MONGODB_URI']) {
     throw new Error('MONGODB_URI is required to seed test players')
   }
@@ -49,16 +49,17 @@ setup('authenticate', async ({ browser }) => {
   await client.close()
 
   await Promise.all(
-    users
-      .map(u => u.steamId)
-      .map(async steamId => {
-        const path = resolve(authDir, `${steamId}.json`)
-        const context = await browser.newContext()
-        const page = await context.newPage()
-        await page.goto(`/auth/test?steamId=${steamId}`)
-        await page.waitForURL(url => url.pathname === '/' || url.pathname.startsWith('/q/'))
-        await context.storageState({ path })
-        await context.close()
-      }),
+    users.map(async ({ steamId }) => {
+      // Only the session cookie is needed. Avoid launching Chromium during Docker network changes.
+      const context = await playwright.request.newContext()
+      try {
+        const response = await context.get('/auth/test', { params: { steamId }, maxRedirects: 0 })
+        expect(response.status()).toBe(302)
+        const state = await context.storageState({ path: resolve(authDir, `${steamId}.json`) })
+        expect(state.cookies).toContainEqual(expect.objectContaining({ name: 'session' }))
+      } finally {
+        await context.dispose()
+      }
+    }),
   )
 })

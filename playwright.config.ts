@@ -21,7 +21,7 @@ export default defineConfig({
     threshold: minutesToMilliseconds(1),
   },
   use: {
-    baseURL: process.env.CI ? 'https://www.localhost' : 'http://localhost:3000',
+    baseURL: process.env.CI ? process.env['WEBSITE_URL'] : 'http://localhost:3000',
     trace: 'retain-on-failure',
   },
 
