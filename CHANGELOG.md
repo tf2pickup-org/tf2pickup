@@ -1,5 +1,35 @@
 # Changelog
 
+# [5.0.0-alpha.8](https://github.com/tf2pickup-org/tf2pickup/compare/5.0.0-alpha.7...5.0.0-alpha.8) (2026-12-14)
+
+### Bug Fixes
+
+* **ci:** avoid HTTPS port conflicts and browser network changes during test setup ([#1112](https://github.com/tf2pickup-org/tf2pickup/issues/1112)) ([d451099](https://github.com/tf2pickup-org/tf2pickup/commit/d45109951dfaf4b4ae084c2c65c11ef191a83a2b))
+* **games:** resume server configuration across providers after restart ([#1097](https://github.com/tf2pickup-org/tf2pickup/issues/1097)) ([b3ad777](https://github.com/tf2pickup-org/tf2pickup/commit/b3ad77735ad0e20e806785d15321c20daff98479))
+* **mumble:** retry game channel cleanup after disconnects ([#1105](https://github.com/tf2pickup-org/tf2pickup/issues/1105)) ([d264f62](https://github.com/tf2pickup-org/tf2pickup/commit/d264f62a8137396db278bb1103d41df72bf07203))
+* **navigation:** restore keyboard focus after full-page swaps ([#1106](https://github.com/tf2pickup-org/tf2pickup/issues/1106)) ([c4ade5d](https://github.com/tf2pickup-org/tf2pickup/commit/c4ade5d33a8cd4109629c681fa64a51aba781b4a))
+* **players:** count completed games in profile activity ([#1104](https://github.com/tf2pickup-org/tf2pickup/issues/1104)) ([3c917c0](https://github.com/tf2pickup-org/tf2pickup/commit/3c917c00b733667a62259521ade006152fefe5ae))
+* **profile:** close the user menu on Escape and restore focus ([#1101](https://github.com/tf2pickup-org/tf2pickup/issues/1101)) ([5322293](https://github.com/tf2pickup-org/tf2pickup/commit/53222931daf53f66696640c420dc31f8eaad833c))
+* **queues:** clear stale pre-ready state on draft cancellation ([#1103](https://github.com/tf2pickup-org/tf2pickup/issues/1103)) ([6d92557](https://github.com/tf2pickup-org/tf2pickup/commit/6d92557dc7b86eccae66edb255dcd666a706f72e))
+* **queues:** expose the selected map as a pressed button ([#1099](https://github.com/tf2pickup-org/tf2pickup/issues/1099)) ([d5e2921](https://github.com/tf2pickup-org/tf2pickup/commit/d5e2921ba0d2592b00c2e6e6751c62f8f34434e5))
+* **queues:** fit captain role names on narrow screens ([#1100](https://github.com/tf2pickup-org/tf2pickup/issues/1100)) ([ec8f1a8](https://github.com/tf2pickup-org/tf2pickup/commit/ec8f1a85ec6c0d98104d93c643c4fafe1023c462))
+* **queues:** keep stream names inside narrow cards ([#1095](https://github.com/tf2pickup-org/tf2pickup/issues/1095)) ([11893f0](https://github.com/tf2pickup-org/tf2pickup/commit/11893f07ca8cf40ae65f2a36f3c87a6ae52b854d))
+* **queues:** mark captain picks made on timeout ([#1098](https://github.com/tf2pickup-org/tf2pickup/issues/1098)) ([f138cec](https://github.com/tf2pickup-org/tf2pickup/commit/f138cecd635e31ad80282f8054c4854dab11e9fc))
+* **queues:** wrap the reroll status on narrow map cards ([#1102](https://github.com/tf2pickup-org/tf2pickup/issues/1102)) ([2870760](https://github.com/tf2pickup-org/tf2pickup/commit/28707600271564630a3139eb96f0317652f16a0b))
+
+### Features
+
+* **games:** offer SDR connect strings for serveme.tf players and spectators ([#1096](https://github.com/tf2pickup-org/tf2pickup/issues/1096)) ([839c0bb](https://github.com/tf2pickup-org/tf2pickup/commit/839c0bb96a5dd4fe72eb32655100e1c2b8153864))
+
+### Dependencies
+
+* @fastify/flash to v6.0.7 ([#1090](https://github.com/tf2pickup-org/tf2pickup/issues/1090)) ([ad67ddb](https://github.com/tf2pickup-org/tf2pickup/commit/ad67ddb3a877df1fcf6d92011346490ecc55d19b))
+* @fastify/otel to v1.0.3 ([e182ee0](https://github.com/tf2pickup-org/tf2pickup/commit/e182ee083f1ca02c18258c4c292d31baaee7656e))
+* chart.js to v4.6.3 ([#1092](https://github.com/tf2pickup-org/tf2pickup/issues/1092)) ([54b216f](https://github.com/tf2pickup-org/tf2pickup/commit/54b216fc1c6d8c09c83ae31152571312f9d86203))
+* form-data to v4.0.7 ([#1107](https://github.com/tf2pickup-org/tf2pickup/issues/1107)) ([be9dbca](https://github.com/tf2pickup-org/tf2pickup/commit/be9dbcafac52302b319949de1d40e1fe5bd91782))
+* marked to v18.4.1 ([4d9f511](https://github.com/tf2pickup-org/tf2pickup/commit/4d9f511a3b7a6f7a7fc0d033f5baa344271a5874))
+* ws to v8.23.2 ([ae069ee](https://github.com/tf2pickup-org/tf2pickup/commit/ae069ee9e146304f3db8df2f9c328066e75bba37))
+
 # [5.0.0-alpha.7](https://github.com/tf2pickup-org/tf2pickup/compare/5.0.0-alpha.6...5.0.0-alpha.7) (2026-12-10)
 
 ### Bug Fixes
