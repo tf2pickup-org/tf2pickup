@@ -215,8 +215,8 @@ importers:
         specifier: 13.2.1
         version: 13.2.1
       '@fastify/multipart':
-        specifier: 10.1.9
-        version: 10.1.9
+        specifier: 10.1.10
+        version: 10.1.10
       '@fastify/otel':
         specifier: 1.0.3
         version: 1.0.3(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
@@ -866,8 +866,8 @@ packages:
   '@fastify/merge-json-schemas@0.2.1':
     resolution: {integrity: sha512-OA3KGBCy6KtIvLf8DINC5880o5iBlDX4SxzLQS8HorJAbqluzLRn80UXU0bxZn7UOFhFgpRJDasfwn9nG4FG4A==}
 
-  '@fastify/multipart@10.1.9':
-    resolution: {integrity: sha512-zAQfAo9m9e6uENaPsYuNgcNptxn9DgQnASZXgNK9gQwJVP6IdV2rBGPLc6Y8SSAYWoWoCFhya5OajO8QD5fKOQ==}
+  '@fastify/multipart@10.1.10':
+    resolution: {integrity: sha512-/36Q/ZaSXAqbYDwHyR7FlylT3Bx/ScOV5aqVSoHfkKRqdstw5N4zAIoIv6LOuQddmm50jPcvDFuSimZGqVZb4A==}
 
   '@fastify/otel@1.0.3':
     resolution: {integrity: sha512-D5lUor8jnJBiplw9HYB5k++KU71DDby/rPjoByxMoRtgAogd08HoHNAWMf5EcMWtvj66bZ0rtyiI5cBFv69wSw==}
@@ -4793,7 +4793,7 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  '@fastify/multipart@10.1.9':
+  '@fastify/multipart@10.1.10':
     dependencies:
       '@fastify/busboy': 3.2.7
       '@fastify/deepmerge': 3.2.0
