@@ -124,7 +124,7 @@
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "release-it": "21.2.0",
-    "rimraf": "6.1.4",
+    "rimraf": "6.1.5",
     "tsc-alias": "1.9.12",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
