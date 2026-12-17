@@ -492,8 +492,8 @@ importers:
         specifier: 3.0.0
         version: 3.0.0
       node-html-parser:
-        specifier: 9.0.21
-        version: 9.0.21
+        specifier: 9.0.22
+        version: 9.0.22
       pino-princess:
         specifier: 1.6.3
         version: 1.6.3(typescript@6.0.3)
@@ -3440,8 +3440,8 @@ packages:
     resolution: {integrity: sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  node-html-parser@9.0.21:
-    resolution: {integrity: sha512-HGMYwG8mb3+mbib2YfiaT3FK2ODqvMpEtWj8X5LqsFZkOPKfSitcgS7+txVALR4lGu8LMtU1jWUP++kTOoGalw==}
+  node-html-parser@9.0.22:
+    resolution: {integrity: sha512-R7HD3fEyVwkK7bTGYVEZSJF6XhTOvshPDSenuDVv7wDqXlnGxddVsyT3KkWFneKuTX0n2jnru3Hq01xEDbEPXA==}
 
   node-releases@2.0.57:
     resolution: {integrity: sha512-kQK9LGGFiHtrWiNhZtA7Qbw17AQz+dmsEKODRIVTXA9+e5MS/2gZEBhYJt13GrAz5/IOZKddH/0Z3TP/Zgo+yw==}
@@ -7381,7 +7381,7 @@ snapshots:
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
 
-  node-html-parser@9.0.21:
+  node-html-parser@9.0.22:
     dependencies:
       css-select: 7.0.0
       entities: 8.0.0
