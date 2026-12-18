@@ -121,7 +121,7 @@
     "lorem-ipsum": "3.0.0",
     "node-html-parser": "9.0.22",
     "pino-princess": "1.6.3",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
     "release-it": "21.2.0",
     "rimraf": "6.1.5",
