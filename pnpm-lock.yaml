@@ -242,8 +242,8 @@ importers:
         specifier: 11.3.8
         version: 11.3.8
       '@kitajs/fastify-html-plugin':
-        specifier: 4.2.1
-        version: 4.2.1(@kitajs/html@4.2.13)(@kitajs/ts-html-plugin@4.1.4(@kitajs/html@4.2.13)(typescript@6.0.3))
+        specifier: 5.0.1
+        version: 5.0.1(@kitajs/html@4.2.13)
       '@kitajs/html':
         specifier: 4.2.13
         version: 4.2.13
@@ -1109,13 +1109,13 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@kitajs/fastify-html-plugin@4.2.1':
-    resolution: {integrity: sha512-azfNcLlTVH9bm34xsNUX5JuBiIc5isa3tWTZqnOTkMlSaGJlsBy6iYzExB2Y2h8Rdgg5oPfRtplWkszNAqM/5g==}
+  '@kitajs/fastify-html-plugin@5.0.1':
+    resolution: {integrity: sha512-qqgQ25dMje7Tpi4aQHvaFYD8bdJNHrM7Va0llnJHvZ13LvxjeW74YjpfwcbawAx7u1rJyBkuAgQuwFDl1dYZ3A==}
     peerDependencies:
-      '@kitajs/html': ^4.2.10
-      '@kitajs/ts-html-plugin': ^4.1.3
+      '@kitajs/html': ^5.0.1
+      '@kitajs/html-cli': ^5.0.0
     peerDependenciesMeta:
-      '@kitajs/ts-html-plugin':
+      '@kitajs/html-cli':
         optional: true
 
   '@kitajs/html@4.2.13':
@@ -5076,12 +5076,10 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@kitajs/fastify-html-plugin@4.2.1(@kitajs/html@4.2.13)(@kitajs/ts-html-plugin@4.1.4(@kitajs/html@4.2.13)(typescript@6.0.3))':
+  '@kitajs/fastify-html-plugin@5.0.1(@kitajs/html@4.2.13)':
     dependencies:
       '@kitajs/html': 4.2.13
-      fastify-plugin: 5.1.0
-    optionalDependencies:
-      '@kitajs/ts-html-plugin': 4.1.4(@kitajs/html@4.2.13)(typescript@6.0.3)
+      fastify-plugin: 6.0.1
 
   '@kitajs/html@4.2.13':
     dependencies:
