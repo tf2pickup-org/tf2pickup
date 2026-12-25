@@ -116,7 +116,7 @@
     "@types/ws": "8.18.2",
     "cpy-cli": "7.0.0",
     "eslint": "10.17.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "jsdom": "31.3.0",
     "lorem-ipsum": "3.0.0",
     "node-html-parser": "9.0.22",
