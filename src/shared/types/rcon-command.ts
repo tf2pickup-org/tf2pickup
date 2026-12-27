@@ -13,6 +13,7 @@ export type RconCommand =
   | `logaddress_del ${string}`
   | `logstf_title ${string}`
   | `logstf_autoupload ${0 | 1 | 2}`
+  | `mp_tournament_readymode_team_size ${number}`
   | `sv_password ${string}`
   | `tftrue_whitelist_id ${string}`
   | `tv_port`

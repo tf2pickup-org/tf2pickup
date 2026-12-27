@@ -239,6 +239,9 @@ async function* compileConfig(game: GameModel, password: string): AsyncGenerator
     yield `exec ${game.execConfig}`
   }
 
+  // the gameserver's TEAM_SIZE is set once per server; without this, F4 never readies a smaller team
+  yield `mp_tournament_readymode_team_size ${game.slots.length / 2}`
+
   if (game.whitelistId) {
     if (game.execConfig) {
       // Map configs (e.g. etf2l_6v6) set their own tftrue_whitelist_id. tf2rue downloads it

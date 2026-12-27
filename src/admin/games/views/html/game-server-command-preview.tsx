@@ -23,6 +23,9 @@ export function GameServerCommandPreview(props: {
         exec <Placeholder text="map config" />{' '}
         <Comment text="only if the map has a config assigned" />
       </span>
+      <span>
+        mp_tournament_readymode_team_size <Placeholder text="players per team" />
+      </span>
       {props.whitelistId ? (
         <span safe>tftrue_whitelist_id {props.whitelistId}</span>
       ) : (
