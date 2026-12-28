@@ -292,7 +292,7 @@
       color: var(--color-zinc-200);
       line-height: 1;
 
-      &[data-cancelled] {
+      &[data-force-ended] {
         padding: 5px 8px;
         border-radius: 4px;
         color: var(--color-zinc-300);
