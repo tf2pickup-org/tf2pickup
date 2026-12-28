@@ -23,7 +23,7 @@ export function GameListItem(props: {
 }) {
   const { game } = props
   const running = isRunning(game)
-  const isCancelled = game.state === GameState.interrupted
+  const isForceEnded = game.state === GameState.interrupted
 
   return (
     <a
@@ -58,9 +58,9 @@ export function GameListItem(props: {
         </span>
       )}
 
-      {isCancelled ? (
-        <span class="game-list-badge game-list-status" data-cancelled>
-          cancelled
+      {isForceEnded ? (
+        <span class="game-list-badge game-list-status" data-force-ended>
+          force-ended
         </span>
       ) : game.score ? (
         <span class="game-list-score game-list-status tabular-nums">

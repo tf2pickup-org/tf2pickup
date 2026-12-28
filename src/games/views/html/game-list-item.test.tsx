@@ -27,4 +27,21 @@ describe('GameListItem', () => {
       ['red', 'RED 1'],
     ])
   })
+
+  it('labels an interrupted game force-ended', () => {
+    const html = (
+      <GameListItem
+        game={
+          {
+            number: 42 as GameNumber,
+            state: GameState.interrupted,
+            events: [{ at: new Date('2026-11-17T05:31:33') }],
+            map: 'cp_snakewater_final1',
+            gamemode: '6v6',
+          } as unknown as GameModel
+        }
+      />
+    ) as string
+    expect(parse(html).querySelector('.game-list-status')?.text.trim()).toBe('force-ended')
+  })
 })
