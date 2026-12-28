@@ -1,5 +1,31 @@
 # Changelog
 
+# [5.0.0-alpha.9](https://github.com/tf2pickup-org/tf2pickup/compare/5.0.0-alpha.8...5.0.0-alpha.9) (2026-12-28)
+
+### Bug Fixes
+
+* **games:** set ready-up team size per game ([#1127](https://github.com/tf2pickup-org/tf2pickup/issues/1127)) ([557e153](https://github.com/tf2pickup-org/tf2pickup/commit/557e153f97e3274eed54da789677e89c56d71053))
+
+### Dependencies
+
+* @fastify/multipart to v10.1.10 ([21843bd](https://github.com/tf2pickup-org/tf2pickup/commit/21843bd0003bc804943ce28d0972c7d1f7af997a))
+* @fastify/rate-limit to v11.3.1 ([5ecaa25](https://github.com/tf2pickup-org/tf2pickup/commit/5ecaa2577e23d4c06f418e2678b2956d75237577))
+* chart.js to v4.6.4 ([e3bba58](https://github.com/tf2pickup-org/tf2pickup/commit/e3bba58cb20c87b5035451e6dd0d25623a86f64f))
+* discord.js to v14.29.0 ([3a5687b](https://github.com/tf2pickup-org/tf2pickup/commit/3a5687b469881030cf19b9ff0b56ae4697936ec0))
+* es-toolkit to v1.54.0 ([#1116](https://github.com/tf2pickup-org/tf2pickup/issues/1116)) ([59ae1f1](https://github.com/tf2pickup-org/tf2pickup/commit/59ae1f1a89faf23b63db917229b08d43c66d1379))
+* fastify to v5.12.10 ([8d907e5](https://github.com/tf2pickup-org/tf2pickup/commit/8d907e57d84f09e6718e58cb0e9ffca7ee5f7b58))
+* fastify to v5.12.9 ([091c226](https://github.com/tf2pickup-org/tf2pickup/commit/091c2261f1c27ae30935477626d95c4ec6f7f256))
+* marked to v18.4.2 ([dcb25ff](https://github.com/tf2pickup-org/tf2pickup/commit/dcb25ffba23e214f82b9997d272f1ab3e017b893))
+* marked to v18.4.4 ([bbaf6ab](https://github.com/tf2pickup-org/tf2pickup/commit/bbaf6abb74badb31f5cda782a6b22a2563408429))
+* mongodb to v7.10.1 ([fc25a09](https://github.com/tf2pickup-org/tf2pickup/commit/fc25a09f99f675da26e6ea1c115edf0e09ef53bd))
+* mongodb to v8 ([#1126](https://github.com/tf2pickup-org/tf2pickup/issues/1126)) ([2af17ad](https://github.com/tf2pickup-org/tf2pickup/commit/2af17ad34f6b82336c4ec47f7aac97307d62858d))
+* opentelemetry-js monorepo ([9352367](https://github.com/tf2pickup-org/tf2pickup/commit/9352367f499d413b9844747e0e49c3b2c95448d5))
+* opentelemetry-js-contrib monorepo ([b3552a9](https://github.com/tf2pickup-org/tf2pickup/commit/b3552a9dcce27f029ef3bbeaab0dea414a2e0354))
+* postcss to v8.5.35 ([#1115](https://github.com/tf2pickup-org/tf2pickup/issues/1115)) ([83d0a23](https://github.com/tf2pickup-org/tf2pickup/commit/83d0a234edab75932e96eba8d6a7d129b1b2bea5))
+* sanitize-html to v2.19.0 ([66fafa1](https://github.com/tf2pickup-org/tf2pickup/commit/66fafa1017149d322cb0c2ddbdc23bf0ee2929a5))
+* ws to v8.23.3 ([#1118](https://github.com/tf2pickup-org/tf2pickup/issues/1118)) ([2a6e07d](https://github.com/tf2pickup-org/tf2pickup/commit/2a6e07d2920472e203cb36de433391019df0b760))
+* ws to v8.23.4 ([41373b8](https://github.com/tf2pickup-org/tf2pickup/commit/41373b81b3f5283f6f8751f193e88f13d0abb23e))
+
 # [5.0.0-alpha.8](https://github.com/tf2pickup-org/tf2pickup/compare/5.0.0-alpha.7...5.0.0-alpha.8) (2026-12-14)
 
 ### Bug Fixes
