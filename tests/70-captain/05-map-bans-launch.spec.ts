@@ -95,7 +95,8 @@ test('map bans launch the drafted teams, show crowns, and rate captain ladders o
       const count = saved!.picks.length
       if (count === 10) break
       const team = ['red', 'blu', 'blu', 'red', 'red', 'blu', 'blu', 'red', 'red', 'blu'][count] as
-        'red' | 'blu'
+        | 'red'
+        | 'blu'
       const captain = pages[members.findIndex(member => member.steamId === saved![team])]!
       const pick = captain.locator('#captain-draft button[data-pick-button]').first()
       await expect(pick).toBeVisible()
