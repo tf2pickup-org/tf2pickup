@@ -1,4 +1,4 @@
-import { Html } from '@kitajs/html'
+import { escapeHtml } from '@kitajs/html'
 import { GameState, type GameModel } from '../../../database/models/game.model'
 import {
   IconChevronDown,
@@ -145,7 +145,7 @@ AdminToolbox.rconConnect = (props: { game: GameModel }) => {
         connectString={rconConnect}
         ariaLabel="RCON connect string"
       >
-        {Html.escapeHtml(rconConnect)}
+        {escapeHtml(rconConnect)}
       </ConnectString>
     </section>
   )

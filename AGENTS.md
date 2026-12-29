@@ -8,7 +8,7 @@ tf2pickup.org — a Team Fortress 2 pick-up game coordination platform. Full-sta
 
 - `pnpm dev` — run dev server with hot reload (tsx --watch)
 - `pnpm build` — TypeScript compilation + tsc-alias + asset copy to dist/
-- `pnpm lint` — prettier --check + eslint
+- `pnpm lint` — prettier --check + oxlint (type-aware)
 - `pnpm format` — prettier --write
 - `pnpm test` — unit tests (vitest, files in src/)
 - `pnpm test -- src/path/to/file.test.ts` — run a single test file

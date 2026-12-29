@@ -111,8 +111,9 @@ await app.register(await import('@fastify/secure-session'), {
 await app.register((await import('@fastify/flash')).default)
 await app.register(await import('@fastify/request-context'))
 await app.register(await import('@fastify/accepts'))
-await app.register((await import('@kitajs/fastify-html-plugin')).default)
+await app.register((await import('@kitajs/fastify-html-plugin')).fastifyKitaHtml)
 
+// eslint-disable-next-line @typescript-eslint/require-await
 app.addHook('onSend', async (request, reply) => {
   if (request.url.startsWith('/api/')) {
     reply.header('Access-Control-Allow-Origin', '*')

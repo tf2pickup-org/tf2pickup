@@ -1,6 +1,6 @@
 import fastify from 'fastify'
 import formbody from '@fastify/formbody'
-import html from '@kitajs/fastify-html-plugin'
+import { fastifyKitaHtml } from '@kitajs/fastify-html-plugin'
 import type { Children } from '@kitajs/html'
 import { requestContext } from '@fastify/request-context'
 import { validatorCompiler } from 'fastify-type-provider-zod'
@@ -45,7 +45,7 @@ describe('registration ETF2L ban sync settings', () => {
   beforeAll(async () => {
     app.setValidatorCompiler(validatorCompiler)
     await app.register(formbody)
-    await app.register(html)
+    await app.register(fastifyKitaHtml)
     app.addHook('onRequest', async request => {
       request.user = {
         player: {

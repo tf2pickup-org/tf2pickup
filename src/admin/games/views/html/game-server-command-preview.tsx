@@ -1,4 +1,4 @@
-import { Html } from '@kitajs/html'
+import { escapeHtml } from '@kitajs/html'
 import { environment } from '../../../../environment'
 import { LogsTfUploadMethod } from '../../../../shared/types/logs-tf-upload-method'
 
@@ -12,7 +12,7 @@ export function GameServerCommandPreview(props: {
     <div class="flex flex-col overflow-x-auto rounded-lg bg-zinc-950 p-4 font-mono text-sm whitespace-nowrap text-white">
       <span>
         logaddress_add{' '}
-        {Html.escapeHtml(`${environment.LOG_RELAY_ADDRESS}:${environment.LOG_RELAY_PORT}`)}
+        {escapeHtml(`${environment.LOG_RELAY_ADDRESS}:${environment.LOG_RELAY_PORT}`)}
       </span>
       <span>kickall</span>
       <span>
@@ -43,7 +43,7 @@ export function GameServerCommandPreview(props: {
       </span>
       <span>sm_game_player_whitelist 1</span>
       <span>
-        logstf_title {Html.escapeHtml(environment.WEBSITE_NAME)} #
+        logstf_title {escapeHtml(environment.WEBSITE_NAME)} #
         <Placeholder text="game number" />
       </span>
       <span>

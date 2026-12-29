@@ -5,7 +5,7 @@ node_modules
 .gitignore
 .prettierignore
 .prettierrc
-eslint.config.js
+.oxlintrc.json
 playwright.config.ts
 *.md
 .env
