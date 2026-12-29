@@ -1,4 +1,4 @@
-import { Html } from '@kitajs/html'
+import { escapeHtml } from '@kitajs/html'
 import type { User } from '@tf2pickup-org/mumble-client'
 import { collections } from '../database/collections'
 import { SlotStatus } from '../database/models/game-slot.model'
@@ -47,7 +47,7 @@ export async function matchByIp(address: string, connected?: SteamId64) {
     return
   }
 
-  await user.sendMessage(`You're verified as ${Html.escapeHtml(player.name)}.`)
+  await user.sendMessage(`You're verified as ${escapeHtml(player.name)}.`)
 }
 
 async function findUnboundSessions(address: string) {

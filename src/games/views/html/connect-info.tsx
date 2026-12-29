@@ -1,4 +1,4 @@
-import { Html } from '@kitajs/html'
+import { escapeHtml } from '@kitajs/html'
 import { GameState, type GameModel } from '../../../database/models/game.model'
 import { players } from '../../../players'
 import type { SteamId64 } from '../../../shared/types/steam-id-64'
@@ -60,7 +60,7 @@ async function UserConnectString(props: ConnectInfoProps) {
       if (actorInGame(props.game, props.actor)) {
         sdrConnectString = props.game.sdrConnectString
         connectString = props.game.connectString ?? ''
-        content = Html.escapeHtml(connectString)
+        content = escapeHtml(connectString)
       } else if (
         (await shouldHideServerInfo(props.game)) &&
         !(await players.isAdmin(props.actor))
@@ -69,7 +69,7 @@ async function UserConnectString(props: ConnectInfoProps) {
       } else {
         sdrConnectString = props.game.sdrStvConnectString
         connectString = props.game.stvConnectString ?? ''
-        content = Html.escapeHtml(connectString)
+        content = escapeHtml(connectString)
       }
   }
 
@@ -90,7 +90,7 @@ async function UserConnectString(props: ConnectInfoProps) {
           connectString={sdrConnectString}
           ariaLabel="SDR connect string"
         >
-          {Html.escapeHtml(sdrConnectString)}
+          {escapeHtml(sdrConnectString)}
         </ConnectString>
       )}
     </>

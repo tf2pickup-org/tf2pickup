@@ -1,6 +1,6 @@
 import fp from 'fastify-plugin'
 import { Mutex } from 'async-mutex'
-import { Html } from '@kitajs/html'
+import { escapeHtml } from '@kitajs/html'
 import { collections } from '../../database/collections'
 import { MumbleVerificationMethod } from '../../database/models/player.model'
 import { environment } from '../../environment'
@@ -86,8 +86,8 @@ export default fp(
         const { name } = await players.bySteamId(result.player, ['name'])
         await sender.sendMessage(
           result.outcome === 'bound'
-            ? `You're verified as ${Html.escapeHtml(name)}.`
-            : `This certificate is already linked to your account (${Html.escapeHtml(name)}).`,
+            ? `You're verified as ${escapeHtml(name)}.`
+            : `This certificate is already linked to your account (${escapeHtml(name)}).`,
         )
       }),
     )

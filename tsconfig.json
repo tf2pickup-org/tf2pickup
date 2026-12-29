@@ -17,8 +17,7 @@
     "importHelpers": true,
     "jsx": "react-jsx",
     "jsxImportSource": "@kitajs/html",
-    "plugins": [{ "name": "@kitajs/ts-html-plugin" }],
-    "types": ["@kitajs/html/htmx.d.ts"]
+    "types": ["@kitajs/html/htmx"]
   },
   "exclude": ["playwright.config.ts", "dist", "node_modules"],
   "tsc-alias": {

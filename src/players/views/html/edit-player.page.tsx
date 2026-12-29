@@ -31,7 +31,7 @@ import {
 import { GameClassIcon } from '../../../html/components/game-class-icon'
 import { playerAvatarUrl } from '../../../shared/player-avatar-url'
 import { defaultElo, provisionalThreshold } from '../../../games/calculate-elo-updates'
-import type { Children } from '@kitajs/html'
+import { escapeHtml, type Children } from '@kitajs/html'
 import {
   format,
   formatDuration,
@@ -546,7 +546,9 @@ async function CooldownLevelInput(props: {
       <input type="hidden" name="cooldownLevelAsShown" value={level.toString()} />
       <p class="text-sm text-zinc-200">
         {props.player.cooldownLevelUpdatedAt
-          ? `Last changed ${format(props.player.cooldownLevelUpdatedAt, 'MMMM dd, yyyy, HH:mm')}`
+          ? escapeHtml(
+              `Last changed ${format(props.player.cooldownLevelUpdatedAt, 'MMMM dd, yyyy, HH:mm')}`,
+            )
           : 'No recorded change'}
         {decaying && (
           <>

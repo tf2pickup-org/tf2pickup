@@ -33,6 +33,7 @@ export default fp(
           : null
     })
 
+    // eslint-disable-next-line @typescript-eslint/require-await
     app.addHook('onSend', async (_, response) => {
       const contentType = response.getHeader('content-type')
       if (typeof contentType === 'string' && contentType.startsWith('text/html')) {

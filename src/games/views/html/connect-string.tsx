@@ -22,9 +22,7 @@ export async function ConnectString(props: {
       >
         <IconCopy size={24} class="group-data-copied:hidden" />
         <IconCheck size={24} class="hidden text-green-500 group-data-copied:block" />
-        <span class="sr-only group-data-copied:hidden">
-          {props.route ? `Copy ${props.route} connect string` : 'Copy connect string'}
-        </span>
+        <span class="sr-only group-data-copied:hidden">Copy {props.route} connect string</span>
         <span class="sr-only hidden group-data-copied:inline">Copied</span>
       </button>
     )

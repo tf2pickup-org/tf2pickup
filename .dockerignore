@@ -3,9 +3,8 @@ node_modules
 .editorconfig
 .git
 .gitignore
-.prettierignore
-.prettierrc
-eslint.config.js
+.oxfmtrc.json
+.oxlintrc.json
 playwright.config.ts
 *.md
 .env

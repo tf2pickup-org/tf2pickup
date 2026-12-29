@@ -14,7 +14,7 @@ describe('GET /games', () => {
 
   beforeAll(async () => {
     app.setValidatorCompiler(validatorCompiler)
-    await app.register((await import('@kitajs/fastify-html-plugin')).default)
+    await app.register((await import('@kitajs/fastify-html-plugin')).fastifyKitaHtml)
     app.decorateRequest('isPartialFor', () => false)
     await app.register(gamesRoutes)
     await app.ready()

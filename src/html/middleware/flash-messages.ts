@@ -8,6 +8,7 @@ declare module '@fastify/request-context' {
 
 // eslint-disable-next-line @typescript-eslint/require-await
 export default fp(async app => {
+  // eslint-disable-next-line @typescript-eslint/require-await
   app.addHook('preHandler', async (req, reply) => {
     const messages = reply.flash() as Record<string, string[] | undefined>
     req.requestContext.set('messages', messages)

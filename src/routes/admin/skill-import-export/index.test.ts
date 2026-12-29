@@ -25,7 +25,7 @@ describe('GET /export', () => {
 
   beforeAll(async () => {
     app.setValidatorCompiler(validatorCompiler)
-    await app.register((await import('@kitajs/fastify-html-plugin')).default)
+    await app.register((await import('@kitajs/fastify-html-plugin')).fastifyKitaHtml)
     app.addHook('onSend', async () => {
       await new Promise(resolve => setImmediate(resolve))
     })

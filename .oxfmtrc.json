@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "useTabs": false,
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 100,
+  "arrowParens": "avoid",
+  "sortPackageJson": false,
+  "sortTailwindcss": {},
+  "ignorePatterns": [
+    "node_modules",
+    "/dist",
+    ".env",
+    ".env.*",
+    "!.env.example",
+    "package.json",
+    "pnpm-lock.yaml",
+    "CHANGELOG.md"
+  ]
+}
