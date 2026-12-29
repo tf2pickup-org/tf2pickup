@@ -243,10 +243,10 @@ importers:
         version: 11.3.8
       '@kitajs/fastify-html-plugin':
         specifier: 5.0.1
-        version: 5.0.1(@kitajs/html-cli@5.0.0(@kitajs/html@5.0.1)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2))(@kitajs/html@5.0.1)
+        version: 5.0.1(@kitajs/html-cli@5.0.0(@kitajs/html@5.0.3)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2))(@kitajs/html@5.0.3)
       '@kitajs/html':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@napi-rs/canvas':
         specifier: 1.2.1
         version: 1.2.1
@@ -439,7 +439,7 @@ importers:
     devDependencies:
       '@kitajs/html-cli':
         specifier: 5.0.0
-        version: 5.0.0(@kitajs/html@5.0.1)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2)
+        version: 5.0.0(@kitajs/html@5.0.3)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2)
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -1189,8 +1189,8 @@ packages:
       '@kitajs/html': ^5.0.0
       typescript: ^7.1.0
 
-  '@kitajs/html@5.0.1':
-    resolution: {integrity: sha512-DW/8LCW0CDiJZKXHAOBMyigcn7yWs8R5pCvsy0ZzqYrHCkR8xCBXTrYSjwsrWv6BxDimboi2nwR3C1ROVhvQFA==}
+  '@kitajs/html@5.0.3':
+    resolution: {integrity: sha512-j26TT3SZXL3jKTME5kdeZ27idPCS0GTzJNuDxP5XSjypkTKpXqFyLfnI09slGBs33ASs9XjBIEgA3JuqMaDlWA==}
     engines: {node: '>=20.13'}
 
   '@kurkle/color@0.6.6':
@@ -5425,16 +5425,16 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@kitajs/fastify-html-plugin@5.0.1(@kitajs/html-cli@5.0.0(@kitajs/html@5.0.1)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2))(@kitajs/html@5.0.1)':
+  '@kitajs/fastify-html-plugin@5.0.1(@kitajs/html-cli@5.0.0(@kitajs/html@5.0.3)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2))(@kitajs/html@5.0.3)':
     dependencies:
-      '@kitajs/html': 5.0.1
+      '@kitajs/html': 5.0.3
       fastify-plugin: 6.0.1
     optionalDependencies:
-      '@kitajs/html-cli': 5.0.0(@kitajs/html@5.0.1)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2)
+      '@kitajs/html-cli': 5.0.0(@kitajs/html@5.0.3)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2)
 
-  '@kitajs/html-cli@5.0.0(@kitajs/html@5.0.1)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2)':
+  '@kitajs/html-cli@5.0.0(@kitajs/html@5.0.3)(@types/node@26.6.12)(supports-color@8.1.1)(typescript@7.1.2)':
     dependencies:
-      '@kitajs/html': 5.0.1
+      '@kitajs/html': 5.0.3
       '@oclif/core': 5.1.20
       '@oclif/plugin-autocomplete': 4.0.6(supports-color@8.1.1)
       '@oclif/plugin-help': 7.0.16
@@ -5446,7 +5446,7 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@kitajs/html@5.0.1':
+  '@kitajs/html@5.0.3':
     dependencies:
       csstype: 3.2.4
 
