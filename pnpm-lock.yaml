@@ -483,8 +483,8 @@ importers:
         specifier: 3.0.0
         version: 3.0.0
       node-html-parser:
-        specifier: 9.0.23
-        version: 9.0.23
+        specifier: 9.0.24
+        version: 9.0.24
       oxfmt:
         specifier: 0.84.0
         version: 0.84.0
@@ -3811,8 +3811,8 @@ packages:
     resolution: {integrity: sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  node-html-parser@9.0.23:
-    resolution: {integrity: sha512-5t+g1EGzbto02ToRw0L7F1dqHunnGrhO5hoYFf8lJpPbvUApD2YhWCsX2VzEWz5GikEgFBQ0PvpLBcTnfC8F/g==}
+  node-html-parser@9.0.24:
+    resolution: {integrity: sha512-Bh2uJ+wcKFZlnaBK83nKZVXErdt/bHe0MwE88qARd8Xl/YllhMzeg97fpUTXFE6LaCO/TYv/rnej+hSTmUahGQ==}
 
   node-releases@2.0.71:
     resolution: {integrity: sha512-cStaBkGexA4a3nKGgUOEwSMTmRkRtj6KQGFAPpa/erYWTA72Hkc63mAP1pAC+TA96cdXdGbX5mKDojzdqRR1Kg==}
@@ -7779,7 +7779,7 @@ snapshots:
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
 
-  node-html-parser@9.0.23:
+  node-html-parser@9.0.24:
     dependencies:
       css-select: 7.0.0
       entities: 8.0.0
