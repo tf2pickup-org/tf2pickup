@@ -118,7 +118,7 @@
     "lorem-ipsum": "3.0.0",
     "node-html-parser": "9.0.24",
     "oxfmt": "0.84.0",
-    "oxlint": "1.99.0",
+    "oxlint": "1.100.0",
     "oxlint-tsgolint": "7.1.2000",
     "pino-princess": "1.6.3",
     "release-it": "21.3.0",
