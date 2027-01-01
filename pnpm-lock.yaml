@@ -184,7 +184,7 @@ settings:
 overrides:
   '@fastify/busboy@3': 3.2.7
   ip-address@<10.7.4: 10.7.8
-  js-yaml@4: 5.6.1
+  js-yaml@4: 5.6.2
   minimatch@<11.0.1: 11.0.28
   picomatch@2: 4.0.7
   postcss-selector-parser@6: 7.2.1
@@ -3408,8 +3408,8 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@5.6.1:
-    resolution: {integrity: sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw==}
+  js-yaml@5.6.2:
+    resolution: {integrity: sha512-sdRI1lX9CcF2TGbGBgpzy7A4+IBwOKVtasPmXuU/L/vrW2IJABgSUpsZu0+N1OoSSsIgarWLaFCR7VvqQv2/5w==}
     hasBin: true
 
   jsdom@31.3.0:
@@ -6714,7 +6714,7 @@ snapshots:
     dependencies:
       env-paths: 2.2.1
       import-fresh: 3.3.0
-      js-yaml: 5.6.1
+      js-yaml: 5.6.2
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 7.1.2
@@ -7450,7 +7450,7 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  js-yaml@5.6.1:
+  js-yaml@5.6.2:
     dependencies:
       argparse: 3.0.4
 
