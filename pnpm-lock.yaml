@@ -185,7 +185,7 @@ overrides:
   '@fastify/busboy@3': 3.2.7
   ip-address@<10.7.4: 10.7.8
   js-yaml@4: 5.6.2
-  minimatch@<11.0.1: 11.0.28
+  minimatch@<11.0.1: 11.0.30
   picomatch@2: 4.0.7
   postcss-selector-parser@6: 7.2.1
   undici@6: 6.29.2
@@ -1146,8 +1146,8 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.10':
     resolution: {integrity: sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w==}
 
-  '@isaacs/nonrecursive-glob-match@1.1.13':
-    resolution: {integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==}
+  '@isaacs/nonrecursive-glob-match@1.1.14':
+    resolution: {integrity: sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q==}
 
   '@jridgewell/gen-mapping@0.3.5':
     resolution: {integrity: sha512-IzL8ZoEDIBRWEzlCcRhOaCupYyN5gdIK+Q6fbFdPDg6HqX6jpkItn7DFIpW9LQzXG6Df9sA7+OKnq0qlz/GaQg==}
@@ -3712,8 +3712,8 @@ packages:
     resolution: {integrity: sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA==}
     engines: {node: 20 || >=22}
 
-  minimatch@11.0.28:
-    resolution: {integrity: sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==}
+  minimatch@11.0.30:
+    resolution: {integrity: sha512-7jF/p7FDA/FuNluiP75H1ZBHTpJLQNAVOv4GLorK2Dua+jONERuMawbEJ3Za5UHmK4RxIe4Nth/44zpMQDD+uw==}
     engines: {node: 20 || >=22}
 
   minimatch@11.0.4:
@@ -5397,7 +5397,7 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.10': {}
 
-  '@isaacs/nonrecursive-glob-match@1.1.13': {}
+  '@isaacs/nonrecursive-glob-match@1.1.14': {}
 
   '@jridgewell/gen-mapping@0.3.5':
     dependencies:
@@ -7102,7 +7102,7 @@ snapshots:
 
   filelist@1.0.6:
     dependencies:
-      minimatch: 11.0.28
+      minimatch: 11.0.30
 
   fill-range@7.1.1:
     dependencies:
@@ -7715,9 +7715,9 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.10
       brace-expansion: 5.1.6
 
-  minimatch@11.0.28:
+  minimatch@11.0.30:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.13
+      '@isaacs/nonrecursive-glob-match': 1.1.14
       brace-expansion: 5.1.6
 
   minimatch@11.0.4:
