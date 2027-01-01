@@ -116,7 +116,7 @@
     "cpy-cli": "7.0.0",
     "jsdom": "31.3.0",
     "lorem-ipsum": "3.0.0",
-    "node-html-parser": "9.0.24",
+    "node-html-parser": "9.0.25",
     "oxfmt": "0.84.0",
     "oxlint": "1.100.0",
     "oxlint-tsgolint": "7.1.2000",
