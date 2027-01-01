@@ -504,8 +504,8 @@ importers:
         specifier: 6.1.7
         version: 6.1.7
       tsc-alias:
-        specifier: 1.9.12
-        version: 1.9.12
+        specifier: 1.9.13
+        version: 1.9.13
       tsx:
         specifier: 4.23.16
         version: 4.23.16
@@ -4476,8 +4476,8 @@ packages:
   ts-mixer@6.0.4:
     resolution: {integrity: sha512-ufKpbmrugz5Aou4wcr5Wc1UUFWOLhq+Fm6qa6P0w0K5Qw2yhaUoiWszhCVuNQyNwrlGiscHOmqYoAox1PtvgjA==}
 
-  tsc-alias@1.9.12:
-    resolution: {integrity: sha512-HjJkH/nESV8uTmxuuqJ69/qddm1ZEP5ODDw3VWjkfcd/SIgBzLRHZDOjYdMn0PhXNpDOF6Z1oOEkFdkTLDZ3sA==}
+  tsc-alias@1.9.13:
+    resolution: {integrity: sha512-gW5uab+uJejztwmqHxRPMrY8zcfvOHtjpzvdyBEuGsnRJW6//YTRmfuIp/H8qci6e5kcwVO6cEsDqXUBuykFXQ==}
     engines: {node: '>=16.20.2'}
     hasBin: true
 
@@ -8478,7 +8478,7 @@ snapshots:
 
   ts-mixer@6.0.4: {}
 
-  tsc-alias@1.9.12:
+  tsc-alias@1.9.13:
     dependencies:
       chokidar: 3.6.0
       commander: 9.5.0
