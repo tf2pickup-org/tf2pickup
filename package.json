@@ -80,7 +80,7 @@
     "jsonwebtoken": "9.0.3",
     "linkify-html": "4.4.0",
     "linkifyjs": "4.4.0",
-    "marked": "18.4.4",
+    "marked": "18.4.5",
     "mime": "4.1.2",
     "mongodb": "8.0.0",
     "nanoid": "6.0.2",
