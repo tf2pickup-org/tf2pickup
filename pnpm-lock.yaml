@@ -311,8 +311,8 @@ importers:
         specifier: 4.6.4
         version: 4.6.4
       country-flag-icons:
-        specifier: 1.6.20
-        version: 1.6.20
+        specifier: 1.6.22
+        version: 1.6.22
       cssnano:
         specifier: 10.2.0
         version: 10.2.0(postcss@8.5.35)
@@ -2693,8 +2693,8 @@ packages:
       typescript:
         optional: true
 
-  country-flag-icons@1.6.20:
-    resolution: {integrity: sha512-py8JiEKzjhYw6HPJ0L7SxLgCYim36UPRTZX43/kqGueUCZLSvnrqAiwW8HtQibur7mdkFQUkjOgdK+o/9FBtaw==}
+  country-flag-icons@1.6.22:
+    resolution: {integrity: sha512-yCKhjLWS/LOzwhhowiMDdjKqhCdWZSoF59NallmQdwqnidhmrrlFrPFgbu2GzhnuKqDtVhfFPwk14suoomsNvg==}
 
   cpy-cli@7.0.0:
     resolution: {integrity: sha512-uGCdhIxGfZcPXidCuT8w1jBknVXFx0un7NLjzqBZcdnkIWtLUnWMPk5TC37ceoVjwASLSNsRtTXXNTuFIyE2ng==}
@@ -6719,7 +6719,7 @@ snapshots:
     optionalDependencies:
       typescript: 7.1.2
 
-  country-flag-icons@1.6.20: {}
+  country-flag-icons@1.6.22: {}
 
   cpy-cli@7.0.0:
     dependencies:
